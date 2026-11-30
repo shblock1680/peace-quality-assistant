@@ -1,0 +1,108 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- ============================ 深色 ============================ -->
+    <style name="Theme.PUBGQuality" parent="Theme.Material3.Dark.NoActionBar">
+        <item name="colorPrimary">@color/primary</item>
+        <item name="colorOnPrimary">@color/on_primary</item>
+        <item name="colorPrimaryContainer">@color/primary_container</item>
+        <item name="colorOnPrimaryContainer">@color/on_primary_container</item>
+        <item name="colorSecondary">@color/secondary</item>
+        <item name="android:colorBackground">@color/bg</item>
+        <item name="colorSurface">@color/surface</item>
+        <item name="colorSurfaceVariant">@color/surface2</item>
+        <item name="colorOnSurface">@color/text_primary</item>
+        <item name="colorOnSurfaceVariant">@color/text_secondary</item>
+        <item name="android:windowBackground">@color/bg</item>
+        <item name="android:statusBarColor">@color/bg</item>
+        <item name="android:navigationBarColor">@color/bg</item>
+        <item name="android:windowLightStatusBar">false</item>
+    </style>
+
+    <style name="Theme.PUBGQuality.Blue" parent="Theme.PUBGQuality">
+        <item name="colorPrimary">@color/accent_blue</item>
+        <item name="colorOnPrimary">@color/on_accent</item>
+        <item name="colorPrimaryContainer">@color/container_blue</item>
+    </style>
+
+    <style name="Theme.PUBGQuality.Purple" parent="Theme.PUBGQuality">
+        <item name="colorPrimary">@color/accent_purple</item>
+        <item name="colorOnPrimary">@color/on_accent</item>
+        <item name="colorPrimaryContainer">@color/container_purple</item>
+    </style>
+
+    <style name="Theme.PUBGQuality.Green" parent="Theme.PUBGQuality">
+        <item name="colorPrimary">@color/accent_green</item>
+        <item name="colorOnPrimary">@color/on_accent</item>
+        <item name="colorPrimaryContainer">@color/container_green</item>
+    </style>
+
+    <style name="Theme.PUBGQuality.Pink" parent="Theme.PUBGQuality">
+        <item name="colorPrimary">@color/accent_pink</item>
+        <item name="colorOnPrimary">@color/on_accent</item>
+        <item name="colorPrimaryContainer">@color/container_pink</item>
+    </style>
+
+    <style name="Theme.PUBGQuality.Red" parent="Theme.PUBGQuality">
+        <item name="colorPrimary">@color/accent_red</item>
+        <item name="colorOnPrimary">@color/on_accent</item>
+        <item name="colorPrimaryContainer">@color/container_red</item>
+    </style>
+
+    <!-- ============================ 浅色 ============================ -->
+    <style name="Theme.PUBGQuality.Light" parent="Theme.Material3.Light.NoActionBar">
+        <item name="colorPrimary">@color/primary</item>
+        <item name="colorOnPrimary">@color/on_primary</item>
+        <item name="colorPrimaryContainer">@color/container_orange_light</item>
+        <item name="colorOnPrimaryContainer">@color/on_container_light</item>
+        <item name="colorSecondary">@color/accent_blue</item>
+        <item name="android:colorBackground">@color/bg_light</item>
+        <item name="colorSurface">@color/surface_light</item>
+        <item name="colorSurfaceVariant">@color/surface2_light</item>
+        <item name="colorOnSurface">@color/text_primary_light</item>
+        <item name="colorOnSurfaceVariant">@color/text_secondary_light</item>
+        <item name="android:windowBackground">@color/bg_light</item>
+        <item name="android:statusBarColor">@color/bg_light</item>
+        <item name="android:navigationBarColor">@color/bg_light</item>
+        <item name="android:windowLightStatusBar">true</item>
+    </style>
+
+    <style name="Theme.PUBGQuality.Light.Blue" parent="Theme.PUBGQuality.Light">
+        <item name="colorPrimary">@color/accent_blue</item>
+        <item name="colorOnPrimary">@color/on_accent</item>
+        <item name="colorPrimaryContainer">@color/container_blue_light</item>
+    </style>
+
+    <style name="Theme.PUBGQuality.Light.Purple" parent="Theme.PUBGQuality.Light">
+        <item name="colorPrimary">@color/accent_purple</item>
+        <item name="colorOnPrimary">@color/on_accent</item>
+        <item name="colorPrimaryContainer">@color/container_purple_light</item>
+    </style>
+
+    <style name="Theme.PUBGQuality.Light.Green" parent="Theme.PUBGQuality.Light">
+        <item name="colorPrimary">@color/accent_green</item>
+        <item name="colorOnPrimary">@color/on_accent</item>
+        <item name="colorPrimaryContainer">@color/container_green_light</item>
+    </style>
+
+    <style name="Theme.PUBGQuality.Light.Pink" parent="Theme.PUBGQuality.Light">
+        <item name="colorPrimary">@color/accent_pink</item>
+        <item name="colorOnPrimary">@color/on_accent</item>
+        <item name="colorPrimaryContainer">@color/container_pink_light</item>
+    </style>
+
+    <style name="Theme.PUBGQuality.Light.Red" parent="Theme.PUBGQuality.Light">
+        <item name="colorPrimary">@color/accent_red</item>
+        <item name="colorOnPrimary">@color/on_accent</item>
+        <item name="colorPrimaryContainer">@color/container_red_light</item>
+    </style>
+
+    <!-- ============================ 文本样式 ============================ -->
+    <style name="CardTitle" parent="TextAppearance.Material3.TitleSmall">
+        <item name="android:textColor">?attr/colorOnSurface</item>
+        <item name="android:textStyle">bold</item>
+    </style>
+
+    <style name="MetaText" parent="TextAppearance.Material3.BodySmall">
+        <item name="android:textColor">?attr/colorOnSurfaceVariant</item>
+    </style>
+</resources>

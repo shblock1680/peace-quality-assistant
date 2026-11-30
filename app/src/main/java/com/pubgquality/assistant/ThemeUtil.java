@@ -1,0 +1,141 @@
+package com.pubgquality.assistant;
+
+import android.content.Context;
+import android.content.SharedPreferences;
+import android.content.res.Configuration;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
+
+import java.io.File;
+
+/** 主题色、深浅模式、壁纸与卡片透明度的读写。 */
+public final class ThemeUtil {
+
+    public static final String PREFS = "theme";
+    public static final String KEY_ACCENT = "accent";
+    public static final String KEY_WALLPAPER = "wallpaper";
+    public static final String KEY_MODE = "appearance_mode";
+    public static final String KEY_CARD_OPACITY = "card_opacity";
+
+    /** 外观模式：跟随系统 / 浅色 / 深色。 */
+    public static final String[] MODE_KEYS = {"auto", "light", "dark"};
+    public static final String[] MODE_LABELS = {"跟随系统", "浅色", "深色"};
+
+    public static final String[] ACCENT_KEYS = {"orange", "blue", "purple", "green", "pink", "red"};
+    public static final String[] ACCENT_LABELS = {"琥珀", "海蓝", "紫罗兰", "青翠", "樱粉", "赤红"};
+    public static final int[] ACCENT_COLORS = {
+        R.color.accent_orange, R.color.accent_blue, R.color.accent_purple,
+        R.color.accent_green, R.color.accent_pink, R.color.accent_red,
+    };
+
+    private ThemeUtil() {
+    }
+
+    private static SharedPreferences prefs(Context context) {
+        return context.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+    }
+
+    public static String accent(Context context) {
+        return prefs(context).getString(KEY_ACCENT, "orange");
+    }
+
+    public static void setAccent(Context context, String key) {
+        prefs(context).edit().putString(KEY_ACCENT, key).apply();
+    }
+
+    public static String mode(Context context) {
+        return prefs(context).getString(KEY_MODE, "auto");
+    }
+
+    public static void setMode(Context context, String key) {
+        prefs(context).edit().putString(KEY_MODE, key).apply();
+    }
+
+    /** 当前是否应该用浅色。auto 时跟随系统。 */
+    public static boolean isNight(Context context) {
+        String mode = mode(context);
+        if ("light".equals(mode)) {
+            return false;
+        }
+        if ("dark".equals(mode)) {
+            return true;
+        }
+        int uiMode = context.getResources().getConfiguration().uiMode
+            & Configuration.UI_MODE_NIGHT_MASK;
+        return uiMode == Configuration.UI_MODE_NIGHT_YES;
+    }
+
+    /** 卡片不透明度，40–100（百分比）。 */
+    public static int cardOpacity(Context context) {
+        return prefs(context).getInt(KEY_CARD_OPACITY, 88);
+    }
+
+    public static void setCardOpacity(Context context, int percent) {
+        prefs(context).edit().putInt(KEY_CARD_OPACITY, percent).apply();
+    }
+
+    public static int themeRes(Context context) {
+        boolean light = !isNight(context);
+        String accent = accent(context);
+        if (light) {
+            switch (accent) {
+                case "blue":
+                    return R.style.Theme_PUBGQuality_Light_Blue;
+                case "purple":
+                    return R.style.Theme_PUBGQuality_Light_Purple;
+                case "green":
+                    return R.style.Theme_PUBGQuality_Light_Green;
+                case "pink":
+                    return R.style.Theme_PUBGQuality_Light_Pink;
+                case "red":
+                    return R.style.Theme_PUBGQuality_Light_Red;
+                default:
+                    return R.style.Theme_PUBGQuality_Light;
+            }
+        }
+        switch (accent) {
+            case "blue":
+                return R.style.Theme_PUBGQuality_Blue;
+            case "purple":
+                return R.style.Theme_PUBGQuality_Purple;
+            case "green":
+                return R.style.Theme_PUBGQuality_Green;
+            case "pink":
+                return R.style.Theme_PUBGQuality_Pink;
+            case "red":
+                return R.style.Theme_PUBGQuality_Red;
+            default:
+                return R.style.Theme_PUBGQuality;
+        }
+    }
+
+    public static File wallpaperFile(Context context) {
+        return new File(context.getFilesDir(), "bg.jpg");
+    }
+
+    public static boolean hasWallpaper(Context context) {
+        return prefs(context).getBoolean(KEY_WALLPAPER, false) && wallpaperFile(context).exists();
+    }
+
+    public static void setWallpaper(Context context, boolean enabled) {
+        prefs(context).edit().putBoolean(KEY_WALLPAPER, enabled).apply();
+    }
+
+    /** 按需降采样解码壁纸，避免 4K 图把内存撑爆。 */
+    public static Bitmap decodeWallpaper(Context context, int maxSide) {
+        String path = wallpaperFile(context).getAbsolutePath();
+        BitmapFactory.Options bounds = new BitmapFactory.Options();
+        bounds.inJustDecodeBounds = true;
+        BitmapFactory.decodeFile(path, bounds);
+        int sample = 1;
+        if (bounds.outWidth > 0 && bounds.outHeight > 0) {
+            int longest = Math.max(bounds.outWidth, bounds.outHeight);
+            while (longest / (sample * 2) >= maxSide) {
+                sample *= 2;
+            }
+        }
+        BitmapFactory.Options options = new BitmapFactory.Options();
+        options.inSampleSize = sample;
+        return BitmapFactory.decodeFile(path, options);
+    }
+}
