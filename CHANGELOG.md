@@ -301,3 +301,9 @@
 - 聊天气泡改为半透明玻璃（用户蓝 / AI 白，带 1dp 描边）
 - 下载页卡片改为 GlassCard，操作按钮改为 GlassButton
 - 新增 `GlassDialog`：玻璃确认框，替换「新会话 / 删除会话 / 清除聊天记录」的系统对话框
+
+## v6.4 — 底栏果冻按压 + 选中胶囊滑动
+
+- 点击底栏 tab 增加果冻动画：0.92 → 1.06 → 1.0（OvershootInterpolator 1.8）
+- 选中胶囊在切页时从上一页的位置滑到新位置（340ms，OvershootInterpolator 1.2），跨 Activity 通过静态 lastTab 保持连续
+- 胶囊位置改为跟随动画值绘制，不再瞬移

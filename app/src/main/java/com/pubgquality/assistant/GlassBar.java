@@ -47,6 +47,9 @@ public class GlassBar extends LinearLayout {
     private final Path clipPath = new Path();
 
     private int selectedIndex;
+    private float pillCenterX = -1f;
+    private int fromIndex = -1;
+    private android.animation.ValueAnimator pillAnimator;
     private int primaryColor;
     private boolean night;
 
@@ -169,6 +172,10 @@ public class GlassBar extends LinearLayout {
         }
     }
 
+    public void setFromIndex(int from) {
+        fromIndex = from;
+    }
+
     public void setSelectedIndex(int index) {
         selectedIndex = index;
         for (int i = 0; i < getChildCount(); i++) {
@@ -186,7 +193,64 @@ public class GlassBar extends LinearLayout {
                     ? android.graphics.Typeface.BOLD : android.graphics.Typeface.NORMAL);
             }
         }
-        invalidate();
+        if (fromIndex >= 0 && fromIndex != index) {
+            animatePill(fromIndex, index);
+            fromIndex = -1;
+        } else {
+            pillCenterX = -1f;
+            invalidate();
+        }
+    }
+
+    /** 点击时的果冻缩放。 */
+    public void jelly(int index) {
+        View item = getChildAt(index);
+        if (item == null) {
+            return;
+        }
+        item.animate().cancel();
+        item.animate().scaleX(0.92f).scaleY(0.92f).setDuration(90)
+            .withEndAction(() -> item.animate()
+                .scaleX(1.06f).scaleY(1.06f).setDuration(140)
+                .withEndAction(() -> item.animate()
+                    .scaleX(1f).scaleY(1f).setDuration(220)
+                    .setInterpolator(new android.view.animation.OvershootInterpolator(1.8f))
+                    .start())
+                .start())
+            .start();
+    }
+
+    private void animatePill(int from, int to) {
+        if (getChildAt(from) == null || getChildAt(to) == null) {
+            return;
+        }
+        if (getChildAt(from).getWidth() == 0 || getWidth() == 0) {
+            // 布局还没完成，等一帧再开始，保证胶囊从旧位置滑出
+            postDelayed(() -> animatePill(from, to), 40);
+            return;
+        }
+        final float start = pillCenterOf(from);
+        final float end = pillCenterOf(to);
+        if (pillAnimator != null) {
+            pillAnimator.cancel();
+        }
+        pillCenterX = start;
+        pillAnimator = android.animation.ValueAnimator.ofFloat(start, end);
+        pillAnimator.setDuration(340);
+        pillAnimator.setInterpolator(new android.view.animation.OvershootInterpolator(1.2f));
+        pillAnimator.addUpdateListener(a -> {
+            pillCenterX = (float) a.getAnimatedValue();
+            invalidate();
+        });
+        pillAnimator.start();
+    }
+
+    private float pillCenterOf(int index) {
+        View item = getChildAt(index);
+        if (item == null) {
+            return 0f;
+        }
+        return getPaddingLeft() + item.getLeft() + item.getWidth() / 2f;
     }
 
     public int getSelectedIndex() {
@@ -324,10 +388,12 @@ public class GlassBar extends LinearLayout {
             View item = getChildAt(selectedIndex);
             if (item.getWidth() > 0) {
                 float pad = dp(2);
+                float half = Math.max(0f, (item.getWidth() - pad * 2) / 2f);
+                float center = pillCenterX >= 0 ? pillCenterX : pillCenterOf(selectedIndex);
                 RectF pill = new RectF(
-                    getPaddingLeft() + item.getLeft() + pad,
+                    center - half,
                     getPaddingTop() + dp(2),
-                    getPaddingLeft() + item.getRight() - pad,
+                    center + half,
                     getHeight() - getPaddingBottom() - dp(2));
                 canvas.drawRoundRect(pill, dp(18), dp(18), pillPaint);
             }

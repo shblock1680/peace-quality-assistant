@@ -15,6 +15,9 @@ public final class GlassNav {
     public static final int TAB_AI = 2;
     public static final int TAB_SETTINGS = 3;
 
+    /** 上一次停留的 tab，用于胶囊滑动动画。 */
+    private static int lastTab = -1;
+
     private GlassNav() {
     }
 
@@ -43,10 +46,16 @@ public final class GlassNav {
 
         final GlassBar glassBar = (GlassBar) bar;
         glassBar.setBackdropSource(content.getChildAt(0));
+        glassBar.setFromIndex(lastTab >= 0 && lastTab != selected ? lastTab : -1);
         glassBar.setSelectedIndex(selected);
+        lastTab = selected;
         for (int i = 0; i < glassBar.getChildCount(); i++) {
             final int index = i;
-            glassBar.getChildAt(i).setOnClickListener(v -> open(activity, index));
+            glassBar.getChildAt(i).setOnClickListener(v -> {
+                glassBar.jelly(index);
+                lastTab = selected;
+                open(activity, index);
+            });
         }
     }
 
