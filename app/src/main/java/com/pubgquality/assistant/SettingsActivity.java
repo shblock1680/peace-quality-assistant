@@ -88,15 +88,10 @@ public class SettingsActivity extends AppCompatActivity {
             getSharedPreferences("app", MODE_PRIVATE)
                 .edit().putBoolean("splash_ads", checked).apply());
         findViewById(R.id.btnClearChats).setOnClickListener(v ->
-            new com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
-                .setTitle("清除聊天记录")
-                .setMessage("删除所有会话和聊天记录？无法恢复。")
-                .setPositiveButton("清除", (dialog, which) -> {
-                    ChatStore.clearAll(this);
-                    toast("聊天记录已清除");
-                })
-                .setNegativeButton("取消", null)
-                .show());
+            GlassDialog.confirm(this, "清除聊天记录", "删除所有会话和聊天记录？无法恢复。", "清除", () -> {
+                ChatStore.clearAll(this);
+                toast("聊天记录已清除");
+            }));
         findViewById(R.id.btnReplayTour).setOnClickListener(v -> {
             Onboarding.reset(this);
             startActivity(new android.content.Intent(this, MainActivity.class));

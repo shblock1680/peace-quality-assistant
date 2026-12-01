@@ -167,12 +167,7 @@ public class ChatActivity extends AppCompatActivity {
     }
 
     private void confirmNewChat() {
-        new com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
-            .setTitle("开启新会话")
-            .setMessage("保留当前会话，另起一段新对话？")
-            .setPositiveButton("新会话", (dialog, which) -> startNewChat())
-            .setNegativeButton("取消", null)
-            .show();
+        GlassDialog.confirm(this, "开启新会话", "保留当前会话，另起一段新对话？", "新会话", this::startNewChat);
     }
 
     private void startNewChat() {
@@ -226,24 +221,19 @@ public class ChatActivity extends AppCompatActivity {
     }
 
     private void confirmDeleteSession(final ChatStore.Session session) {
-        new com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
-            .setTitle("删除会话")
-            .setMessage("删除「" + session.title + "」？删除后无法恢复。")
-            .setPositiveButton("删除", (dialog, which) -> {
-                ChatStore.delete(this, session.id);
-                if (session.id.equals(sessionId)) {
-                    String next = ChatStore.current(this);
-                    if (next == null) {
-                        sessionId = ChatStore.create(this);
-                    } else {
-                        sessionId = next;
-                    }
-                    loadSession(sessionId);
+        GlassDialog.confirm(this, "删除会话", "删除「" + session.title + "」？删除后无法恢复。", "删除", () -> {
+            ChatStore.delete(this, session.id);
+            if (session.id.equals(sessionId)) {
+                String next = ChatStore.current(this);
+                if (next == null) {
+                    sessionId = ChatStore.create(this);
+                } else {
+                    sessionId = next;
                 }
-                toast("已删除");
-            })
-            .setNegativeButton("取消", null)
-            .show();
+                loadSession(sessionId);
+            }
+            toast("已删除");
+        });
     }
     // ------------------------------------------------------------ 工作区
 

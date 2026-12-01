@@ -62,7 +62,7 @@
                     android:textColorHint="?attr/colorOnSurfaceVariant"
                     android:textSize="15sp" />
 
-                <com.google.android.material.button.MaterialButton
+                <com.pubgquality.assistant.GlassButton
                     android:id="@+id/btnSearch"
                     android:layout_width="wrap_content"
                     android:layout_height="40dp"
@@ -71,10 +71,7 @@
                     android:insetTop="0dp"
                     android:insetBottom="0dp"
                     android:text="搜索"
-                    android:textAllCaps="false"
-                    android:textColor="?attr/colorOnPrimary"
-                    android:textSize="13sp"
-                    app:backgroundTint="?attr/colorPrimary" />
+                    android:textSize="13sp" />
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
 
@@ -85,26 +82,22 @@
             android:gravity="center"
             android:orientation="horizontal">
 
-            <com.google.android.material.button.MaterialButton
+            <com.pubgquality.assistant.GlassButton
                 android:id="@+id/btnHomeDownloads"
                 style="@style/Widget.Material3.Button.TonalButton"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="下载管理"
-                android:textAllCaps="false"
-                android:textColor="?attr/colorOnSurface"
-                app:backgroundTint="?attr/colorSurfaceVariant" />
+                android:textColor="?attr/colorOnSurface" />
 
-            <com.google.android.material.button.MaterialButton
+            <com.pubgquality.assistant.GlassButton
                 android:id="@+id/btnHomeSettings"
                 style="@style/Widget.Material3.Button.TonalButton"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginStart="10dp"
                 android:text="设置"
-                android:textAllCaps="false"
-                android:textColor="?attr/colorOnSurface"
-                app:backgroundTint="?attr/colorSurfaceVariant" />
+                android:textColor="?attr/colorOnSurface" />
         </LinearLayout>
     </LinearLayout>
 
@@ -124,17 +117,15 @@
             android:paddingHorizontal="10dp"
             android:paddingTop="8dp">
 
-            <com.google.android.material.button.MaterialButton
+            <com.pubgquality.assistant.GlassButton
                 android:id="@+id/btnBack"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:minWidth="0dp"
                 android:paddingHorizontal="12dp"
                 android:text="←"
-                android:textAllCaps="false"
                 android:textColor="?attr/colorOnSurface"
-                android:textSize="16sp"
-                app:backgroundTint="?attr/colorSurfaceVariant" />
+                android:textSize="16sp" />
 
             <TextView
                 android:id="@+id/urlText"
@@ -148,19 +139,17 @@
                 android:textColor="?attr/colorOnSurfaceVariant"
                 android:textSize="12sp" />
 
-            <com.google.android.material.button.MaterialButton
+            <com.pubgquality.assistant.GlassButton
                 android:id="@+id/btnHome"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:minWidth="0dp"
                 android:paddingHorizontal="12dp"
                 android:text="首页"
-                android:textAllCaps="false"
                 android:textColor="?attr/colorOnSurface"
-                android:textSize="12sp"
-                app:backgroundTint="?attr/colorSurfaceVariant" />
+                android:textSize="12sp" />
 
-            <com.google.android.material.button.MaterialButton
+            <com.pubgquality.assistant.GlassButton
                 android:id="@+id/btnDownloads"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
@@ -168,10 +157,8 @@
                 android:minWidth="0dp"
                 android:paddingHorizontal="12dp"
                 android:text="下载"
-                android:textAllCaps="false"
                 android:textColor="?attr/colorOnSurface"
-                android:textSize="12sp"
-                app:backgroundTint="?attr/colorSurfaceVariant" />
+                android:textSize="12sp" />
         </LinearLayout>
 
         <ProgressBar

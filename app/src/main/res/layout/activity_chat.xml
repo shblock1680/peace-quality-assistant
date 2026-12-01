@@ -15,7 +15,7 @@
         android:paddingTop="16dp"
         android:paddingBottom="8dp">
 
-        <com.google.android.material.button.MaterialButton
+        <com.pubgquality.assistant.GlassButton
             android:id="@+id/btnSessions"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
@@ -23,10 +23,8 @@
             android:minWidth="0dp"
             android:paddingHorizontal="12dp"
             android:text="☰"
-            android:textAllCaps="false"
             android:textColor="?attr/colorOnSurface"
-            android:textSize="18sp"
-            app:backgroundTint="?attr/colorSurfaceVariant" />
+            android:textSize="18sp" />
 
         <TextView
             android:layout_width="0dp"
@@ -46,17 +44,15 @@
             android:textColor="?attr/colorOnSurfaceVariant"
             android:textSize="11sp" />
 
-        <com.google.android.material.button.MaterialButton
+        <com.pubgquality.assistant.GlassButton
             android:id="@+id/btnSwitchModel"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:minWidth="0dp"
             android:paddingHorizontal="14dp"
             android:text="切换模型"
-            android:textAllCaps="false"
             android:textColor="?attr/colorOnSurface"
-            android:textSize="12sp"
-            app:backgroundTint="?attr/colorSurfaceVariant" />
+            android:textSize="12sp" />
     </LinearLayout>
 
     <ScrollView
@@ -82,7 +78,7 @@
         android:orientation="horizontal"
         android:padding="10dp">
 
-        <com.google.android.material.button.MaterialButton
+        <com.pubgquality.assistant.GlassButton
             android:id="@+id/btnWorkspace"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
@@ -90,11 +86,9 @@
             android:minWidth="0dp"
             android:paddingHorizontal="12dp"
             android:text="纯聊天"
-            android:textAllCaps="false"
-            android:textSize="12sp"
-            app:backgroundTint="?attr/colorSurfaceVariant" />
+            android:textSize="12sp" />
 
-        <com.google.android.material.button.MaterialButton
+        <com.pubgquality.assistant.GlassButton
             android:id="@+id/btnNewChat"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
@@ -102,10 +96,8 @@
             android:minWidth="0dp"
             android:paddingHorizontal="10dp"
             android:text="新会话"
-            android:textAllCaps="false"
             android:textColor="?attr/colorOnSurface"
-            android:textSize="12sp"
-            app:backgroundTint="?attr/colorSurfaceVariant" />
+            android:textSize="12sp" />
 
         <EditText
             android:id="@+id/input"
@@ -123,14 +115,11 @@
             android:textColorHint="?attr/colorOnSurfaceVariant"
             android:textSize="14sp" />
 
-        <com.google.android.material.button.MaterialButton
+        <com.pubgquality.assistant.GlassButton
             android:id="@+id/btnSend"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginStart="8dp"
-            android:text="发送"
-            android:textAllCaps="false"
-            android:textColor="?attr/colorOnPrimary"
-            app:backgroundTint="?attr/colorPrimary" />
+            android:text="发送" />
     </LinearLayout>
 </LinearLayout>

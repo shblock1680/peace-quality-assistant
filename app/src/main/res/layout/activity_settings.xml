@@ -132,26 +132,21 @@
                     android:layout_marginTop="10dp"
                     android:orientation="horizontal">
 
-                    <com.google.android.material.button.MaterialButton
+                    <com.pubgquality.assistant.GlassButton
                         android:id="@+id/btnPickWallpaper"
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
-                        android:text="选择图片"
-                        android:textAllCaps="false"
-                        android:textColor="?attr/colorOnPrimary"
-                        app:backgroundTint="?attr/colorPrimary" />
+                        android:text="选择图片" />
 
-                    <com.google.android.material.button.MaterialButton
+                    <com.pubgquality.assistant.GlassButton
                         android:id="@+id/btnClearWallpaper"
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_marginStart="8dp"
                         android:layout_weight="1"
                         android:text="移除壁纸"
-                        android:textAllCaps="false"
-                        android:textColor="@color/danger"
-                        app:backgroundTint="?attr/colorSurfaceVariant" />
+                        android:textColor="@color/danger" />
                 </LinearLayout>
 
                 <LinearLayout
@@ -265,15 +260,13 @@
                     android:textColorHint="?attr/colorOnSurfaceVariant"
                     android:textSize="12sp" />
 
-                <com.google.android.material.button.MaterialButton
+                <com.pubgquality.assistant.GlassButton
                     android:id="@+id/btnFetchModels"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="8dp"
                     android:text="拉取模型列表"
-                    android:textAllCaps="false"
-                    android:textColor="?attr/colorOnSurface"
-                    app:backgroundTint="?attr/colorSurfaceVariant" />
+                    android:textColor="?attr/colorOnSurface" />
                 <TextView
                     android:id="@+id/modelStatus"
                     android:layout_width="match_parent"
@@ -287,26 +280,21 @@
                     android:layout_marginTop="10dp"
                     android:orientation="horizontal">
 
-                    <com.google.android.material.button.MaterialButton
+                    <com.pubgquality.assistant.GlassButton
                         android:id="@+id/btnSaveAi"
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
-                        android:text="保存"
-                        android:textAllCaps="false"
-                        android:textColor="?attr/colorOnPrimary"
-                        app:backgroundTint="?attr/colorPrimary" />
+                        android:text="保存" />
 
-                    <com.google.android.material.button.MaterialButton
+                    <com.pubgquality.assistant.GlassButton
                         android:id="@+id/btnOpenChat"
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_marginStart="8dp"
                         android:layout_weight="1"
                         android:text="打开聊天"
-                        android:textAllCaps="false"
-                        android:textColor="?attr/colorOnSurface"
-                        app:backgroundTint="?attr/colorSurfaceVariant" />
+                        android:textColor="?attr/colorOnSurface" />
                 </LinearLayout>
             </LinearLayout>
         </com.pubgquality.assistant.GlassCard>
@@ -338,25 +326,21 @@
                     android:textColor="?attr/colorOnSurface"
                     android:textSize="13sp" />
 
-                <com.google.android.material.button.MaterialButton
+                <com.pubgquality.assistant.GlassButton
                     android:id="@+id/btnReplayTour"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="10dp"
                     android:text="重看新手引导"
-                    android:textAllCaps="false"
-                    android:textColor="?attr/colorOnSurface"
-                    app:backgroundTint="?attr/colorSurfaceVariant" />
+                    android:textColor="?attr/colorOnSurface" />
             </LinearLayout>
-                <com.google.android.material.button.MaterialButton
+                <com.pubgquality.assistant.GlassButton
                     android:id="@+id/btnClearChats"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="8dp"
                     android:text="清除全部聊天记录"
-                    android:textAllCaps="false"
-                    android:textColor="@color/danger"
-                    app:backgroundTint="?attr/colorSurfaceVariant" />
+                    android:textColor="@color/danger" />
                 <TextView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
@@ -366,14 +350,11 @@
 
         </com.pubgquality.assistant.GlassCard>
 
-        <com.google.android.material.button.MaterialButton
+        <com.pubgquality.assistant.GlassButton
             android:id="@+id/btnDone"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="16dp"
-            android:text="完成"
-            android:textAllCaps="false"
-            android:textColor="?attr/colorOnPrimary"
-            app:backgroundTint="?attr/colorPrimary" />
+            android:text="完成" />
     </LinearLayout>
 </androidx.core.widget.NestedScrollView>

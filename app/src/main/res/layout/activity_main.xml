@@ -85,25 +85,20 @@
                         android:text="检测中…"
                         android:textAppearance="@style/MetaText" />
 
-                    <com.google.android.material.button.MaterialButton
+                    <com.pubgquality.assistant.GlassButton
                         android:id="@+id/btnPermission"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="8dp"
-                        android:text="请求 Shizuku 权限"
-                        android:textAllCaps="false"
-                        android:textColor="?attr/colorOnPrimary"
-                        app:backgroundTint="?attr/colorPrimary" />
+                        android:text="请求 Shizuku 权限" />
 
-                    <com.google.android.material.button.MaterialButton
+                    <com.pubgquality.assistant.GlassButton
                         android:id="@+id/btnTutorial"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="8dp"
                         android:text="查看 Shizuku 激活教程"
-                        android:textAllCaps="false"
-                        android:textColor="?attr/colorOnSurface"
-                        app:backgroundTint="?attr/colorSurfaceVariant" />
+                        android:textColor="?attr/colorOnSurface" />
                 </LinearLayout>
             </com.pubgquality.assistant.GlassCard>
 
@@ -142,16 +137,13 @@
                         android:text="正在检测已安装的游戏…"
                         android:textAppearance="@style/MetaText" />
 
-                    <com.google.android.material.button.MaterialButton
+                    <com.pubgquality.assistant.GlassButton
                         android:id="@+id/btnLaunchGame"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="10dp"
                         android:text="启动游戏"
-                        android:textAllCaps="false"
-                        android:textColor="?attr/colorOnPrimary"
-                        android:visibility="gone"
-                        app:backgroundTint="?attr/colorPrimary" />
+                        android:visibility="gone" />
                 </LinearLayout>
             </com.pubgquality.assistant.GlassCard>
 
@@ -191,15 +183,12 @@
                         android:textColor="?attr/colorOnSurfaceVariant"
                         android:textSize="11sp" />
 
-                    <com.google.android.material.button.MaterialButton
+                    <com.pubgquality.assistant.GlassButton
                         android:id="@+id/btnApplyUnlock"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="10dp"
-                        android:text="一键提升画面"
-                        android:textAllCaps="false"
-                        android:textColor="?attr/colorOnPrimary"
-                        app:backgroundTint="?attr/colorPrimary" />
+                        android:text="一键提升画面" />
 
                     <LinearLayout
                         android:layout_width="match_parent"
@@ -207,26 +196,22 @@
                         android:layout_marginTop="8dp"
                         android:orientation="horizontal">
 
-                        <com.google.android.material.button.MaterialButton
+                        <com.pubgquality.assistant.GlassButton
                             android:id="@+id/btnRemove"
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
                             android:text="删除注入"
-                            android:textAllCaps="false"
-                            android:textColor="@color/danger"
-                            app:backgroundTint="?attr/colorSurfaceVariant" />
+                            android:textColor="@color/danger" />
 
-                        <com.google.android.material.button.MaterialButton
+                        <com.pubgquality.assistant.GlassButton
                             android:id="@+id/btnEdit"
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
                             android:layout_marginStart="8dp"
                             android:layout_weight="1"
                             android:text="自定义编辑"
-                            android:textAllCaps="false"
-                            android:textColor="?attr/colorOnSurface"
-                            app:backgroundTint="?attr/colorSurfaceVariant" />
+                            android:textColor="?attr/colorOnSurface" />
                     </LinearLayout>
 
                     <TextView

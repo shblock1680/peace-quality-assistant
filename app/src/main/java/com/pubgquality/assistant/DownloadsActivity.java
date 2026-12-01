@@ -131,10 +131,7 @@ public class DownloadsActivity extends AppCompatActivity {
     }
 
     private View buildRow(TaskRepo.Task task, long now) {
-        MaterialCardView card = new MaterialCardView(this);
-        card.setCardBackgroundColor(themeColor("colorSurface", 0xFF151B23));
-        card.setRadius(dp(16));
-        card.setCardElevation(0);
+        GlassCard card = new GlassCard(this);
 
         LinearLayout box = new LinearLayout(this);
         box.setOrientation(LinearLayout.VERTICAL);
@@ -341,7 +338,7 @@ public class DownloadsActivity extends AppCompatActivity {
         android.widget.Toast.makeText(this, message, android.widget.Toast.LENGTH_SHORT).show();
     }
     private MaterialButton button(String text, View.OnClickListener listener) {
-        MaterialButton button = new MaterialButton(this);
+        MaterialButton button = new GlassButton(this);
         button.setText(text);
         button.setTextSize(12);
         button.setAllCaps(false);

@@ -30,13 +30,11 @@
         android:textColor="#AAFFFFFF"
         android:textSize="12sp" />
 
-    <com.google.android.material.button.MaterialButton
+    <com.pubgquality.assistant.GlassButton
         android:id="@+id/btnCloseTutorial"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_margin="12dp"
         android:text="关闭"
-        android:textAllCaps="false"
-        android:textColor="#FFFFFF"
-        app:backgroundTint="#33FFFFFF" />
+        android:textColor="#FFFFFF" />
 </LinearLayout>

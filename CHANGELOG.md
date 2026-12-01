@@ -293,3 +293,11 @@
 - 主界面 4 张卡片、设置页 5 张卡片全部换成玻璃卡片
 - 主界面默认背景改为柔和渐变（无壁纸时也能衬托玻璃层次）
 - 修复 `applyWallpaper` 把卡片强转 `MaterialCardView` 导致的启动崩溃
+
+## v6.3 — 玻璃按钮 / 气泡 / 下载卡片 / 对话框
+
+- 新增 `GlassButton`（继承 MaterialButton）：自绘玻璃底 + 45° 高光 + 内阴影 + 细边，按下 0.94 缩放、松手回弹（OvershootInterpolator）
+- 全部布局按钮（主界面/设置/聊天/浏览器/下载/引导）换成 GlassButton
+- 聊天气泡改为半透明玻璃（用户蓝 / AI 白，带 1dp 描边）
+- 下载页卡片改为 GlassCard，操作按钮改为 GlassButton
+- 新增 `GlassDialog`：玻璃确认框，替换「新会话 / 删除会话 / 清除聊天记录」的系统对话框

@@ -59,35 +59,30 @@
                 android:gravity="end"
                 android:orientation="horizontal">
 
-                <com.google.android.material.button.MaterialButton
+                <com.pubgquality.assistant.GlassButton
                     android:id="@+id/btnTourSkip"
                     style="@style/Widget.Material3.Button.TextButton"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="跳过"
-                    android:textAllCaps="false"
                     android:textColor="?attr/colorOnSurfaceVariant" />
 
-                <com.google.android.material.button.MaterialButton
+                <com.pubgquality.assistant.GlassButton
                     android:id="@+id/btnTourPrev"
                     style="@style/Widget.Material3.Button.TextButton"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="上一步"
-                    android:textAllCaps="false"
                     android:textColor="?attr/colorOnSurface" />
 
-                <com.google.android.material.button.MaterialButton
+                <com.pubgquality.assistant.GlassButton
                     android:id="@+id/btnTourNext"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginStart="6dp"
                     android:minWidth="0dp"
                     android:paddingHorizontal="18dp"
-                    android:text="下一步"
-                    android:textAllCaps="false"
-                    android:textColor="?attr/colorOnPrimary"
-                    app:backgroundTint="?attr/colorPrimary" />
+                    android:text="下一步" />
             </LinearLayout>
         </LinearLayout>
     </com.google.android.material.card.MaterialCardView>

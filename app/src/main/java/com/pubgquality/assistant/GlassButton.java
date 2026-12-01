@@ -1,0 +1,130 @@
+package com.pubgquality.assistant;
+
+import android.animation.ObjectAnimator;
+import android.content.Context;
+import android.content.res.Configuration;
+import android.graphics.Canvas;
+import android.graphics.LinearGradient;
+import android.graphics.Paint;
+import android.graphics.RectF;
+import android.graphics.Shader;
+import android.util.AttributeSet;
+import android.util.TypedValue;
+import android.view.MotionEvent;
+
+import com.google.android.material.button.MaterialButton;
+
+/**
+ * 液态玻璃按钮：自绘玻璃底 + 45° 高光 + 内阴影 + 细边，按下有果冻回弹。
+ * 继承 MaterialButton 以便现有代码 / 布局属性不用改。
+ */
+public class GlassButton extends MaterialButton {
+
+    private final Paint base = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint sheen = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint rim = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint inner = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint edge = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final RectF rect = new RectF();
+    private boolean night;
+    private ObjectAnimator animator;
+
+    public GlassButton(Context context) {
+        this(context, null);
+    }
+
+    public GlassButton(Context context, AttributeSet attrs) {
+        super(context, attrs);
+        night = (getResources().getConfiguration().uiMode
+            & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
+        setBackground(null);
+        setBackgroundTintList(null);
+        setStateListAnimator(null);
+        setAllCaps(false);
+        build();
+    }
+
+    private int resolveAttr(String name, int fallback) {
+        int id = getResources().getIdentifier(name, "attr", getContext().getPackageName());
+        TypedValue value = new TypedValue();
+        if (id != 0 && getContext().getTheme().resolveAttribute(id, value, true)
+            && value.type >= TypedValue.TYPE_FIRST_COLOR_INT
+            && value.type <= TypedValue.TYPE_LAST_COLOR_INT) {
+            return value.data;
+        }
+        return fallback;
+    }
+
+    private float dp(float v) {
+        return v * getResources().getDisplayMetrics().density;
+    }
+
+    private void build() {
+        base.setColor(night ? 0x26FFFFFF : 0x99FFFFFF);
+        rim.setStyle(Paint.Style.STROKE);
+        rim.setStrokeWidth(dp(1));
+        rim.setColor(night ? 0x33FFFFFF : 0xCCFFFFFF);
+        inner.setStyle(Paint.Style.STROKE);
+        inner.setStrokeWidth(dp(2));
+        inner.setColor(night ? 0x1A000000 : 0x10000000);
+        edge.setStyle(Paint.Style.STROKE);
+        edge.setStrokeWidth(dp(1));
+        edge.setColor(night ? 0x1FFFFFFF : 0x0F000000);
+    }
+
+    @Override
+    protected void onSizeChanged(int w, int h, int oldw, int oldh) {
+        super.onSizeChanged(w, h, oldw, oldh);
+        rect.set(0, 0, w, h);
+        float r = Math.min(h, w) / 2f;
+        sheen.setShader(new LinearGradient(0, 0, w, h,
+            new int[]{night ? 0x33FFFFFF : 0x80FFFFFF, 0x00FFFFFF, 0x00FFFFFF},
+            new float[]{0f, 0.4f, 1f}, Shader.TileMode.CLAMP));
+        corner = r;
+    }
+
+    private float corner;
+
+    @Override
+    protected void onDraw(Canvas canvas) {
+        float r = Math.min(getHeight(), getWidth()) / 2f;
+        canvas.drawRoundRect(rect, r, r, base);
+        canvas.drawRoundRect(rect, r, r, sheen);
+        canvas.drawRoundRect(rect, r, r, rim);
+        RectF inset = new RectF(rect);
+        inset.inset(dp(1), dp(1));
+        canvas.drawRoundRect(inset, r - dp(1), r - dp(1), inner);
+        canvas.drawRoundRect(rect, r, r, edge);
+        super.onDraw(canvas);
+    }
+
+    @Override
+    public boolean onTouchEvent(MotionEvent event) {
+        switch (event.getActionMasked()) {
+            case MotionEvent.ACTION_DOWN:
+                animateScale(0.94f);
+                break;
+            case MotionEvent.ACTION_UP:
+            case MotionEvent.ACTION_CANCEL:
+                animateScale(1f);
+                break;
+            default:
+                break;
+        }
+        return super.onTouchEvent(event);
+    }
+
+    private void animateScale(float target) {
+        if (animator != null) {
+            animator.cancel();
+        }
+        animator = ObjectAnimator.ofPropertyValuesHolder(this,
+            android.animation.PropertyValuesHolder.ofFloat("scaleX", target),
+            android.animation.PropertyValuesHolder.ofFloat("scaleY", target));
+        animator.setDuration(target < 1f ? 90 : 260);
+        if (target >= 1f) {
+            animator.setInterpolator(new android.view.animation.OvershootInterpolator(1.6f));
+        }
+        animator.start();
+    }
+}

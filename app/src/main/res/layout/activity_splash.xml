@@ -63,7 +63,7 @@
             android:textSize="11sp" />
     </LinearLayout>
 
-    <com.google.android.material.button.MaterialButton
+    <com.pubgquality.assistant.GlassButton
         android:id="@+id/btnSkipAd"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
@@ -72,7 +72,5 @@
         android:minWidth="0dp"
         android:paddingHorizontal="16dp"
         android:text="跳过 3"
-        android:textAllCaps="false"
-        android:textColor="#FFFFFF"
-        app:backgroundTint="#40000000" />
+        android:textColor="#FFFFFF" />
 </FrameLayout>
