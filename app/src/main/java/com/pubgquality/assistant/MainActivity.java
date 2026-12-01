@@ -251,7 +251,14 @@ public class MainActivity extends AppCompatActivity {
         }
         int surface = resolveThemeColor(com.google.android.material.R.attr.colorSurface,
             night ? Color.BLACK : Color.WHITE);
-        int alpha = has ? Math.round(255f * ThemeUtil.cardOpacity(this) / 100f) : 255;
+        int alpha;
+        if (ThemeUtil.isClassicStyle(this)) {
+            alpha = 255;
+        } else if (!ThemeUtil.isGlassStyle(this)) {
+            alpha = Math.round(255f * 0.9f);
+        } else {
+            alpha = has ? Math.round(255f * ThemeUtil.cardOpacity(this) / 100f) : 255;
+        }
         int cardColor = Color.argb(alpha, Color.red(surface), Color.green(surface), Color.blue(surface));
         int[] ids = {R.id.cardShizuku, R.id.cardGame, R.id.cardInject, R.id.cardLog};
         for (int id : ids) {

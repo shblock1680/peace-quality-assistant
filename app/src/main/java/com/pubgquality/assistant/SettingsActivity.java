@@ -94,6 +94,10 @@ public class SettingsActivity extends AppCompatActivity {
             findViewById(R.id.btnStyleGlass).setOnClickListener(v -> applyStyle("glass"));
             findViewById(R.id.btnStyleAndroid).setOnClickListener(v -> applyStyle("android"));
             findViewById(R.id.btnStyleClassic).setOnClickListener(v -> applyStyle("classic"));
+            if (ThemeUtil.isClassicStyle(this)) {
+                findViewById(R.id.rowOpacity).setVisibility(View.GONE);
+                findViewById(R.id.sliderOpacity).setVisibility(View.GONE);
+            }
         }
         findViewById(R.id.btnClearChats).setOnClickListener(v ->
             GlassDialog.confirm(this, "清除聊天记录", "删除所有会话和聊天记录？无法恢复。", "清除", () -> {

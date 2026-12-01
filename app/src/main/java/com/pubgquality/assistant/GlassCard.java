@@ -46,7 +46,10 @@ public class GlassCard extends FrameLayout {
         material = !ThemeUtil.isGlassStyle(context);
         if (material) {
             corner = ThemeUtil.isClassicStyle(context) ? dp(20) : dp(16);
-            materialPaint.setColor(resolve("colorSurface", 0xFFF7F7FA));
+            int surface = resolve("colorSurface", 0xFFF7F7FA);
+            // 安卓风格 90% 不透明；经典风格保持完全不透明
+            int cardAlpha = ThemeUtil.isClassicStyle(context) ? 255 : Math.round(255f * 0.9f);
+            materialPaint.setColor((surface & 0x00FFFFFF) | (cardAlpha << 24));
             materialStroke.setStyle(Paint.Style.STROKE);
             materialStroke.setStrokeWidth(dp(1));
             materialStroke.setColor(resolve("colorOutlineVariant", 0xFFD5D8DE));
