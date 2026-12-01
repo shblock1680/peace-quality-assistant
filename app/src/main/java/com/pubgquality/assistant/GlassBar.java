@@ -43,6 +43,7 @@ public class GlassBar extends LinearLayout {
     private final Paint edgePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint dispersionPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint backdropPaint = new Paint(Paint.FILTER_BITMAP_FLAG | Paint.ANTI_ALIAS_FLAG);
+    private static final int BACKDROP_ALPHA = 0xD9;
     private final Paint highlightShaderPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private Object highlightShader;
     private final RectF rect = new RectF();
@@ -373,8 +374,8 @@ public class GlassBar extends LinearLayout {
 
     private void buildShaders() {
         float radius = dp(28);
-        int top = night ? 0x22FFFFFF : 0x66FFFFFF;
-        int bottom = night ? 0x12FFFFFF : 0x40FFFFFF;
+        int top = night ? 0x14FFFFFF : 0x30FFFFFF;
+        int bottom = night ? 0x0AFFFFFF : 0x18FFFFFF;
         bodyPaint.setShader(new LinearGradient(0, rect.top, 0, rect.bottom,
             new int[]{top, bottom}, new float[]{0f, 1f}, Shader.TileMode.CLAMP));
 
@@ -387,7 +388,7 @@ public class GlassBar extends LinearLayout {
         highlightPaint.setShader(new RadialGradient(
             rect.left + rect.width() * 0.35f, rect.top + dp(2),
             rect.width() * 0.55f,
-            new int[]{night ? 0x2EFFFFFF : 0x66FFFFFF, 0x00FFFFFF},
+            new int[]{night ? 0x18FFFFFF : 0x33FFFFFF, 0x00FFFFFF},
             null, Shader.TileMode.CLAMP));
 
         shadowPaint.setShader(null);
@@ -415,8 +416,8 @@ public class GlassBar extends LinearLayout {
 
         specularPaint.setShader(new LinearGradient(
             rect.left, rect.bottom, rect.right, rect.top,
-            new int[]{0xCCFFFFFF, 0x00FFFFFF, 0x00FFFFFF, 0xCCFFFFFF},
-            new float[]{0f, 0.16f, 0.84f, 1f},
+            new int[]{0x4DFFFFFF, 0x00FFFFFF, 0x00FFFFFF, 0x4DFFFFFF},
+            new float[]{0f, 0.10f, 0.90f, 1f},
             Shader.TileMode.CLAMP));
         canvas.drawRoundRect(rect, radius, radius, specularPaint);
 
