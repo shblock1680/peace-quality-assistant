@@ -20,6 +20,9 @@ public final class ThemeUtil {
     public static final String KEY_DISCLAIMER = "disclaimer_accepted";
     public static final String KEY_LAST_TAG = "last_seen_tag";
     public static final String KEY_PROXY = "http_proxy";
+    public static final String KEY_SUB = "sub_url";
+    public static final String KEY_NODES = "sub_nodes";
+    public static final String KEY_NODE = "active_node";
     public static final String KEY_MODE = "appearance_mode";
     public static final String KEY_CARD_OPACITY = "card_opacity";
 
@@ -179,6 +182,35 @@ public final class ThemeUtil {
     public static String proxy() {
         Context ctx = appContext;
         return ctx == null ? "" : prefs(ctx).getString(KEY_PROXY, "");
+    }
+
+    public static String subUrl(Context context) {
+        return prefs(context).getString(KEY_SUB, "");
+    }
+
+    public static void setSubUrl(Context context, String url) {
+        prefs(context).edit().putString(KEY_SUB, url == null ? "" : url.trim()).apply();
+    }
+
+    public static String nodes(Context context) {
+        return prefs(context).getString(KEY_NODES, "");
+    }
+
+    public static void setNodes(Context context, String nodes) {
+        prefs(context).edit().putString(KEY_NODES, nodes == null ? "" : nodes).apply();
+    }
+
+    public static String activeNode() {
+        Context ctx = appContext;
+        return ctx == null ? "" : prefs(ctx).getString(KEY_NODE, "");
+    }
+
+    public static String activeNode(Context context) {
+        return prefs(context).getString(KEY_NODE, "");
+    }
+
+    public static void setActiveNode(Context context, String node) {
+        prefs(context).edit().putString(KEY_NODE, node == null ? "" : node).apply();
     }
 
     public static String proxy(Context context) {

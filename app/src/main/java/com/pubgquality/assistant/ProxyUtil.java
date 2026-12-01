@@ -13,6 +13,12 @@ public final class ProxyUtil {
 
     /** 解析出 Proxy，未配置返回 null。 */
     public static Proxy proxy() {
+        // 优先使用订阅里选中的节点（仅 http / socks5 类型可直接转发）
+        ProxyConfig.Node node = ProxyConfig.Node.parse(ThemeUtil.activeNode());
+        if (node != null && node.usable()) {
+            Proxy.Type type = "http".equalsIgnoreCase(node.type) ? Proxy.Type.HTTP : Proxy.Type.SOCKS;
+            return new Proxy(type, new InetSocketAddress(node.server, node.port));
+        }
         String raw = ThemeUtil.proxy();
         if (raw == null) {
             return null;
@@ -36,6 +42,11 @@ public final class ProxyUtil {
         } catch (Throwable t) {
             return null;
         }
+    }
+
+    /** 忽略代理直连（用于拉取订阅本身）。 */
+    public static URLConnection openWithoutProxy(URL url) throws Exception {
+        return url.openConnection(Proxy.NO_PROXY);
     }
 
     public static URLConnection open(URL url) throws Exception {

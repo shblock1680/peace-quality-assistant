@@ -175,7 +175,7 @@
             </LinearLayout>
         </com.pubgquality.assistant.GlassCard>
 
-        <!-- 网络代理 -->
+        <!-- 代理订阅 -->
         <com.pubgquality.assistant.GlassCard
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -190,23 +190,23 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="网络代理"
+                    android:text="代理订阅"
                     android:textAppearance="@style/CardTitle" />
 
                 <TextView
-                    android:id="@+id/proxyStatus"
+                    android:id="@+id/subStatus"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="4dp"
-                    android:text="当前：未设置（直连）"
+                    android:text="当前：未导入订阅"
                     android:textAppearance="@style/MetaText" />
 
                 <EditText
-                    android:id="@+id/editProxy"
+                    android:id="@+id/editSubUrl"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="10dp"
-                    android:hint="例如 10.0.2.2:7897 或 127.0.0.1:7897"
+                    android:hint="粘贴 Clash 订阅链接（http 开头）"
                     android:inputType="textUri"
                     android:textColor="?attr/colorOnSurface"
                     android:textColorHint="?attr/colorOutline"
@@ -219,20 +219,35 @@
                     android:orientation="horizontal">
 
                     <com.pubgquality.assistant.GlassButton
-                        android:id="@+id/btnSaveProxy"
+                        android:id="@+id/btnFetchSub"
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
-                        android:text="保存代理" />
+                        android:text="拉取节点" />
 
                     <com.pubgquality.assistant.GlassButton
-                        android:id="@+id/btnClearProxy"
+                        android:id="@+id/btnPickNode"
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_marginStart="8dp"
                         android:layout_weight="1"
-                        android:text="清除" />
+                        android:text="选择节点" />
                 </LinearLayout>
+
+                <TextView
+                    android:id="@+id/nodeStatus"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp"
+                    android:text="当前节点：未选择（直连）"
+                    android:textAppearance="@style/MetaText" />
+
+                <com.pubgquality.assistant.GlassButton
+                    android:id="@+id/btnDisableProxy"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp"
+                    android:text="关闭代理（直连）" />
             </LinearLayout>
         </com.pubgquality.assistant.GlassCard>
 
