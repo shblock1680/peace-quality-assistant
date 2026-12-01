@@ -26,6 +26,7 @@ public class GlassCard extends FrameLayout {
     private final Paint glow = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint dispCyan = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint dispMagenta = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint shaderPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private boolean refraction;
     private final RectF rect = new RectF();
     private final Path path = new Path();
@@ -47,6 +48,7 @@ public class GlassCard extends FrameLayout {
             & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
         corner = dp(20);
         refraction = ThemeUtil.refractionAll(context);
+        GlassBackdrop.setShaderEnabled(refraction);
         dispCyan.setStyle(Paint.Style.STROKE);
         dispCyan.setStrokeWidth(dp(1.5f));
         dispCyan.setColor(0x3300C8FF);
@@ -139,6 +141,25 @@ public class GlassCard extends FrameLayout {
 
     @Override
     protected void onDraw(Canvas canvas) {
+        if (refraction && GlassBackdrop.available() && !GlassBackdrop.capturing) {
+            android.view.View root = GlassBackdrop.contentRootOf(this);
+            GlassBackdrop backdrop = GlassBackdrop.of(root);
+            shaderPaint.setShader(null);
+            if (backdrop.ensure(root)) {
+                shaderPaint.setShader(backdrop.shaderFor(this, corner));
+            }
+            if (shaderPaint.getShader() != null) {
+                canvas.drawRoundRect(rect, corner, corner, shaderPaint);
+                int savedAlpha = material ? 0x8C : 0x66;
+                int baseColor = materialPaint.getColor();
+                materialPaint.setColor((baseColor & 0x00FFFFFF) | (savedAlpha << 24));
+                canvas.drawRoundRect(rect, corner, corner, materialPaint);
+                materialPaint.setColor(baseColor);
+                canvas.drawRoundRect(rect, corner, corner, rim);
+                super.onDraw(canvas);
+                return;
+            }
+        }
         if (material) {
             canvas.drawRoundRect(rect, corner, corner, materialPaint);
             canvas.drawRoundRect(rect, corner, corner, materialStroke);
