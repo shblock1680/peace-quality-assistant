@@ -68,6 +68,14 @@ public class ChatActivity extends AppCompatActivity {
 
         GlassNav.attach(this, GlassNav.TAB_AI);
         SwipePager.install(this, GlassNav.TAB_AI);
+        if (ThemeUtil.isGlassStyle(this)) {
+            android.view.View bottomBar = findViewById(R.id.chatBottomBar);
+            if (bottomBar != null) {
+                int extra = Math.round(96 * getResources().getDisplayMetrics().density);
+                bottomBar.setPadding(bottomBar.getPaddingLeft(), bottomBar.getPaddingTop(),
+                    bottomBar.getPaddingRight(), bottomBar.getPaddingBottom() + extra);
+            }
+        }
         messages = findViewById(R.id.messages);
         chatScroll = findViewById(R.id.chatScroll);
         input = findViewById(R.id.input);

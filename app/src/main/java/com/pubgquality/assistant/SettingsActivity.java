@@ -96,7 +96,12 @@ public class SettingsActivity extends AppCompatActivity {
             findViewById(R.id.btnStyleClassic).setOnClickListener(v -> applyStyle("classic"));
             com.google.android.material.materialswitch.MaterialSwitch fx = findViewById(R.id.switchGlassFx);
             fx.setChecked(ThemeUtil.glassFx(this));
-            fx.setOnCheckedChangeListener((b, checked) -> ThemeUtil.setGlassFx(this, checked));
+            fx.setOnCheckedChangeListener((b, checked) -> {
+                ThemeUtil.setGlassFx(this, checked);
+                recreate();
+                startActivity(new Intent(this, MainActivity.class)
+                    .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP));
+            });
             if (ThemeUtil.isClassicStyle(this)) {
                 findViewById(R.id.rowOpacity).setVisibility(View.GONE);
                 findViewById(R.id.sliderOpacity).setVisibility(View.GONE);
