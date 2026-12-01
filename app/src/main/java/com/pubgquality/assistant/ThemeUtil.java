@@ -16,6 +16,7 @@ public final class ThemeUtil {
     public static final String KEY_WALLPAPER = "wallpaper";
     public static final String KEY_STYLE = "ui_style";
     public static final String KEY_GLASS_FX = "glass_fx";
+    public static final String KEY_REFRACTION_ALL = "refraction_all";
     public static final String KEY_MODE = "appearance_mode";
     public static final String KEY_CARD_OPACITY = "card_opacity";
 
@@ -138,6 +139,15 @@ public final class ThemeUtil {
 
     public static void setGlassFx(Context context, boolean enabled) {
         prefs(context).edit().putBoolean(KEY_GLASS_FX, enabled).apply();
+    }
+
+    /** 全组件折射特效（卡片/按钮也带色散与高光）。 */
+    public static boolean refractionAll(Context context) {
+        return prefs(context).getBoolean(KEY_REFRACTION_ALL, false);
+    }
+
+    public static void setRefractionAll(Context context, boolean enabled) {
+        prefs(context).edit().putBoolean(KEY_REFRACTION_ALL, enabled).apply();
     }
 
     public static File wallpaperFile(Context context) {

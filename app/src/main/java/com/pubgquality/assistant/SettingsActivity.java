@@ -96,6 +96,14 @@ public class SettingsActivity extends AppCompatActivity {
             findViewById(R.id.btnStyleClassic).setOnClickListener(v -> applyStyle("classic"));
             com.google.android.material.materialswitch.MaterialSwitch fx = findViewById(R.id.switchGlassFx);
             fx.setChecked(ThemeUtil.glassFx(this));
+            com.google.android.material.materialswitch.MaterialSwitch refr = findViewById(R.id.switchRefractionAll);
+            refr.setChecked(ThemeUtil.refractionAll(this));
+            refr.setOnCheckedChangeListener((b, checked) -> {
+                ThemeUtil.setRefractionAll(this, checked);
+                recreate();
+                startActivity(new Intent(this, MainActivity.class)
+                    .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP));
+            });
             fx.setOnCheckedChangeListener((b, checked) -> {
                 ThemeUtil.setGlassFx(this, checked);
                 recreate();

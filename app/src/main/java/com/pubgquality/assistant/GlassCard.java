@@ -24,6 +24,9 @@ public class GlassCard extends FrameLayout {
     private final Paint inner = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint border = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint glow = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint dispCyan = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint dispMagenta = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private boolean refraction;
     private final RectF rect = new RectF();
     private final Path path = new Path();
     private boolean night;
@@ -43,6 +46,13 @@ public class GlassCard extends FrameLayout {
         night = (getResources().getConfiguration().uiMode
             & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
         corner = dp(20);
+        refraction = ThemeUtil.refractionAll(context);
+        dispCyan.setStyle(Paint.Style.STROKE);
+        dispCyan.setStrokeWidth(dp(1.5f));
+        dispCyan.setColor(0x3300C8FF);
+        dispMagenta.setStyle(Paint.Style.STROKE);
+        dispMagenta.setStrokeWidth(dp(1.5f));
+        dispMagenta.setColor(0x33FF4FD8);
         material = !ThemeUtil.isGlassStyle(context);
         if (material) {
             corner = ThemeUtil.isClassicStyle(context) ? dp(20) : dp(16);

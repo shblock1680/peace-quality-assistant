@@ -30,6 +30,9 @@ public class GlassButton extends MaterialButton {
     private boolean material;
     private boolean classic;
     private final Paint materialPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint dispCyan = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint dispMagenta = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private boolean refraction;
     private ObjectAnimator animator;
     private android.graphics.Bitmap cache;
     private int enabledTextColor;
@@ -49,6 +52,13 @@ public class GlassButton extends MaterialButton {
         setStateListAnimator(null);
         setAllCaps(false);
         build();
+        refraction = ThemeUtil.refractionAll(context);
+        dispCyan.setStyle(Paint.Style.STROKE);
+        dispCyan.setStrokeWidth(dp(1.4f));
+        dispCyan.setColor(0x4000C8FF);
+        dispMagenta.setStyle(Paint.Style.STROKE);
+        dispMagenta.setStrokeWidth(dp(1.4f));
+        dispMagenta.setColor(0x40FF4FD8);
         if (material) {
             materialPaint.setColor(accentColor());
             enabledTextColor = 0xFFFFFFFF;
@@ -165,6 +175,13 @@ public class GlassButton extends MaterialButton {
             canvas.drawBitmap(cache, 0, 0, null);
         } else {
             renderCache(getWidth(), getHeight());
+        }
+        if (refraction) {
+            float rr = Math.min(getHeight(), getWidth()) / 2f;
+            android.graphics.RectF c = new android.graphics.RectF(rect); c.offset(-dp(1), 0);
+            canvas.drawRoundRect(c, rr, rr, dispCyan);
+            android.graphics.RectF m = new android.graphics.RectF(rect); m.offset(dp(1), 0);
+            canvas.drawRoundRect(m, rr, rr, dispMagenta);
         }
         super.onDraw(canvas);
     }
