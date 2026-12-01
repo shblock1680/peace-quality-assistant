@@ -57,6 +57,14 @@ public final class GlassNav {
                 open(activity, index);
             });
         }
+        glassBar.setOnSwipeListener(direction -> {
+            lastTab = selected;
+            if (direction < 0) {
+                next(activity, selected);
+            } else {
+                prev(activity, selected);
+            }
+        });
     }
 
     private static int dp(Activity activity, float value) {

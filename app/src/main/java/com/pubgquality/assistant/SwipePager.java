@@ -125,20 +125,11 @@ public final class SwipePager {
             case MotionEvent.ACTION_CANCEL:
                 if (startedOnBar) {
                     startedOnBar = false;
-                    float barDx = event.getRawX() - downX;
-                    float barVx = 0f;
                     if (tracker != null) {
-                        tracker.computeCurrentVelocity(1000);
-                        barVx = tracker.getXVelocity();
                         tracker.recycle();
                         tracker = null;
                     }
-                    if (barDx < -dp(40) || barVx < -600) {
-                        GlassNav.next(activity, currentTab);
-                    } else if (barDx > dp(40) || barVx > 600) {
-                        GlassNav.prev(activity, currentTab);
-                    }
-                    break;
+                    break; // 底栏手势交给 GlassBar 处理
                 }
                 if (!dragging) {
                     if (tracker != null) {

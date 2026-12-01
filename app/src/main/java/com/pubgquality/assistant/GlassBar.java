@@ -52,6 +52,11 @@ public class GlassBar extends LinearLayout {
     private android.animation.ValueAnimator pillAnimator;
     private int primaryColor;
     private boolean night;
+    private OnSwipeListener swipeListener;
+    private float downX;
+    private float downY;
+    private boolean intercepting;
+    private final int touchSlop = android.view.ViewConfiguration.get(getContext()).getScaledTouchSlop();
 
     private View backdropSource;
     private Bitmap backdrop;
@@ -186,6 +191,55 @@ public class GlassBar extends LinearLayout {
         } catch (Throwable t) {
             runtimeShader = null;
             glassPaint.setShader(null);
+        }
+    }
+
+    public interface OnSwipeListener {
+        /** -1 = 向左滑（下一个），1 = 向右滑（上一个）。 */
+        void onSwipe(int direction);
+    }
+
+    public void setOnSwipeListener(OnSwipeListener listener) {
+        swipeListener = listener;
+    }
+
+    @Override
+    public boolean onInterceptTouchEvent(android.view.MotionEvent ev) {
+        switch (ev.getActionMasked()) {
+            case android.view.MotionEvent.ACTION_DOWN:
+                downX = ev.getX();
+                downY = ev.getY();
+                intercepting = false;
+                break;
+            case android.view.MotionEvent.ACTION_MOVE:
+                float dx = ev.getX() - downX;
+                float dy = ev.getY() - downY;
+                if (Math.abs(dx) > touchSlop * 1.5f && Math.abs(dx) > Math.abs(dy) * 1.3f) {
+                    intercepting = true;
+                    return true;
+                }
+                break;
+            default:
+                break;
+        }
+        return false;
+    }
+
+    @Override
+    public boolean onTouchEvent(android.view.MotionEvent ev) {
+        switch (ev.getActionMasked()) {
+            case android.view.MotionEvent.ACTION_UP:
+            case android.view.MotionEvent.ACTION_CANCEL:
+                if (intercepting) {
+                    float dx = ev.getX() - downX;
+                    intercepting = false;
+                    if (swipeListener != null && Math.abs(dx) > dp(40)) {
+                        swipeListener.onSwipe(dx < 0 ? -1 : 1);
+                    }
+                }
+                return true;
+            default:
+                return true;
         }
     }
 
