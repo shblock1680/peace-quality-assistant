@@ -17,6 +17,7 @@ import android.widget.FrameLayout;
 public final class SwipePager {
 
     public static final String EXTRA_SWIPE_IN = "swipe_in_offset";
+    private static volatile float pendingOffset;
     private static final float PAGE_RATIO = 0.22f;
     private static final int MIN_VELOCITY = 700;
 
@@ -50,12 +51,11 @@ public final class SwipePager {
     }
 
     private void enterAnimation() {
-        Intent intent = activity.getIntent();
-        if (intent == null || !intent.hasExtra(EXTRA_SWIPE_IN)) {
+        float offset = pendingOffset;
+        pendingOffset = 0f;
+        if (offset == 0f) {
             return;
         }
-        float offset = intent.getFloatExtra(EXTRA_SWIPE_IN, 0f);
-        intent.removeExtra(EXTRA_SWIPE_IN);
         content.setTranslationX(offset);
         content.post(() -> content.animate().translationX(0f).setDuration(180).start());
     }
@@ -73,6 +73,10 @@ public final class SwipePager {
     }
 
     /** 给目标页面设置入场偏移（翻页的方向感）。 */
+    public static void setPendingOffset(float offset) {
+        pendingOffset = offset;
+    }
+
     public static void putEntryOffset(Intent intent, boolean forward) {
         if (Build.VERSION.SDK_INT >= 21) {
             intent.putExtra(EXTRA_SWIPE_IN, 0f);

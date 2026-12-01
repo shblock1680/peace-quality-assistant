@@ -54,7 +54,7 @@ public final class GlassNav {
             glassBar.getChildAt(i).setOnClickListener(v -> {
                 glassBar.jelly(index);
                 lastTab = selected;
-                open(activity, index);
+                open(activity, index, index > selected, index != selected);
             });
         }
         glassBar.setOnSwipeListener(direction -> {
@@ -73,25 +73,37 @@ public final class GlassNav {
 
     /** 下一 tab（左右滑动用）。 */
     public static void next(Activity activity, int current) {
-        open(activity, (current + 1) % 4, true, false);
+        if (current >= TAB_SETTINGS) {
+            return;
+        }
+        open(activity, current + 1, true, true);
     }
 
     public static void prev(Activity activity, int current) {
-        open(activity, (current + 3) % 4, false, false);
+        if (current <= TAB_HOME) {
+            return;
+        }
+        open(activity, current - 1, false, true);
     }
 
     /** 跟手翻页：带入场偏移。 */
     public static void nextWithOffset(Activity activity, int current) {
-        open(activity, (current + 1) % 4, true, true);
+        if (current >= TAB_SETTINGS) {
+            return;
+        }
+        open(activity, current + 1, true, true);
     }
 
     public static void prevWithOffset(Activity activity, int current) {
-        open(activity, (current + 3) % 4, false, true);
+        if (current <= TAB_HOME) {
+            return;
+        }
+        open(activity, current - 1, false, true);
     }
 
     /** 上一 tab（左右滑动用）。 */
     private static void open(Activity activity, int index) {
-        open(activity, index, true, false);
+        open(activity, index, true, true);
     }
 
     private static void open(Activity activity, int index, boolean forward, boolean withOffset) {
@@ -120,7 +132,10 @@ public final class GlassNav {
         intent.addFlags(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT);
         if (withOffset) {
             int width = activity.getWindow().getDecorView().getWidth();
-            intent.putExtra(SwipePager.EXTRA_SWIPE_IN, forward ? (float) width : (float) -width);
+            if (width <= 0) {
+                width = activity.getResources().getDisplayMetrics().widthPixels;
+            }
+            SwipePager.setPendingOffset(forward ? (float) width : (float) -width);
         }
         activity.startActivity(intent);
         activity.overridePendingTransition(0, 0);
@@ -132,6 +147,7 @@ public final class GlassNav {
         }
         Intent intent = new Intent(activity, MainActivity.class);
         intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+        SwipePager.setPendingOffset((float) -activity.getResources().getDisplayMetrics().widthPixels);
         activity.startActivity(intent);
         activity.finish();
         activity.overridePendingTransition(0, 0);
