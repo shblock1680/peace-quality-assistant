@@ -6,4 +6,7 @@
     <files-path
         name="internal_downloads"
         path="downloads/" />
+    <cache-path
+        name="cache"
+        path="." />
 </paths>

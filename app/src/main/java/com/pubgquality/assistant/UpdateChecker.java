@@ -104,7 +104,7 @@ public final class UpdateChecker {
         return text.length() <= max ? text : text.substring(0, max) + "\n…";
     }
 
-    private static void watch(DownloadManager manager, long id, Context context, String title) {
+    private static void watch(DownloadManager manager, long id, Context context, String title, String fileName) {
         int lastPercent = -1;
         while (true) {
             try {
@@ -117,7 +117,11 @@ public final class UpdateChecker {
                     long done = cursor.getLong(cursor.getColumnIndexOrThrow(DownloadManager.COLUMN_BYTES_DOWNLOADED_SO_FAR));
                     long total = cursor.getLong(cursor.getColumnIndexOrThrow(DownloadManager.COLUMN_TOTAL_SIZE_BYTES));
                     if (status == DownloadManager.STATUS_SUCCESSFUL) {
-                        DownloadNotifier.completed(context, 4201, title, manager.getUriForDownloadedFile(id));
+                        java.io.File file = new java.io.File(
+                            context.getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS), fileName);
+                        android.net.Uri uri = androidx.core.content.FileProvider.getUriForFile(context,
+                            context.getPackageName() + ".files", file);
+                        DownloadNotifier.completed(context, 4201, title, uri);
                         return;
                     }
                     if (status == DownloadManager.STATUS_FAILED) {
@@ -142,9 +146,9 @@ public final class UpdateChecker {
             DownloadManager.Request request = new DownloadManager.Request(Uri.parse(url));
             request.setTitle("Peace画质助手 " + tag);
             request.setDescription("正在下载新版本…");
-            request.setNotificationVisibility(DownloadManager.Request.VISIBILITY_HIDDEN);
-            request.setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS,
-                "PeaceAssistant-" + tag + ".apk");
+            request.setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE);
+            String fileName = "PeaceAssistant-" + tag + ".apk";
+            request.setDestinationInExternalFilesDir(context, Environment.DIRECTORY_DOWNLOADS, fileName);
             DownloadManager manager = (DownloadManager) context.getSystemService(Context.DOWNLOAD_SERVICE);
             if (manager != null) {
                 final long downloadId = manager.enqueue(request);
@@ -155,7 +159,7 @@ public final class UpdateChecker {
                     android.widget.Toast.makeText(context, "已开始下载，可在通知栏查看进度", android.widget.Toast.LENGTH_LONG).show();
                 }
                 final String title = "Peace画质助手 " + tag;
-                new Thread(() -> watch(manager, downloadId, context, title), "download-watch").start();
+                new Thread(() -> watch(manager, downloadId, context, title, fileName), "download-watch").start();
             }
         } catch (Throwable t) {
             android.widget.Toast.makeText(context, "下载失败：" + t.getMessage(), android.widget.Toast.LENGTH_LONG).show();

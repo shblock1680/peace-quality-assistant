@@ -515,3 +515,10 @@
 - 应用更新下载改用 DownloadManager + 轮询进度（每 500ms），不再只依赖系统下载通知
 - 设置页新增「允许通知权限（显示下载进度）」按钮，权限被拒可随时重新申请
 - 清单补充 REQUEST_INSTALL_PACKAGES，下载完成后可直接拉起安装
+
+## v9.9 — 修复更新下载失败
+
+- 原因：`DownloadManager` 对 `VISIBILITY_HIDDEN` 与下载目录组合校验失败，抛 `Invalid value for visibility: 2`
+- 修复：改用 `VISIBILITY_VISIBLE`，下载目录改为应用外部目录（`Download/`），无需存储权限
+- 完成后通过 FileProvider（`${applicationId}.files`）生成 content:// 并通知点击直接安装
+- 实测：通知栏出现「Peace画质助手 v9.8 0%」进度条，不再提示下载失败
