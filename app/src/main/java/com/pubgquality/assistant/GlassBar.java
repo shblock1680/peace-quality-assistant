@@ -557,14 +557,16 @@ public class GlassBar extends LinearLayout {
         if (selectedIndex >= 0 && selectedIndex < getChildCount()) {
             View item = getChildAt(selectedIndex);
             if (item.getWidth() > 0) {
-                float pad = dp(3);
-                float half = Math.max(0f, (item.getWidth() - pad * 2) / 2f);
                 float center = pillCenterX >= 0 ? pillCenterX : pillCenterOf(selectedIndex);
+                float pillH = getHeight() - getPaddingTop() - getPaddingBottom() - dp(2);
+                float halfH = pillH / 2f;
+                float halfW = halfH * 1.15f;
+                float cy = getPaddingTop() + getPaddingBottom() + pillH / 2f;
                 RectF pill = new RectF(
-                    center - half,
-                    getPaddingTop() + dp(1),
-                    center + half,
-                    getHeight() - getPaddingBottom() - dp(1));
+                    center - halfW,
+                    cy - halfH,
+                    center + halfW,
+                    cy + halfH);
                 canvas.drawOval(pill, pillPaint);
             }
         }
