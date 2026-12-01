@@ -271,3 +271,11 @@
 - Android 13+ 使用 `RuntimeShader`(AGSL)：抓取底栏背后内容 → 圆角矩形 SDF → 沿法线边缘位移采样 → RGB 色散 + 内阴影 + 顶部高光
 - Android 12 及以下退回渐变毛玻璃
 - 背景抓取按滚动/布局节流（90ms 防抖 + 700ms 补抓），避免影响滑动性能
+
+## v6.0 — 采用 AndroidLiquidGlass 折射着色器
+
+- 底栏折射改用 [Kyant0/AndroidLiquidGlass](https://github.com/Kyant0/AndroidLiquidGlass)（Apache-2.0）的
+  `RoundedRectRefractionWithDispersion` AGSL 着色器：SDF + 圆角半径场 + 七通道色散
+- 叠加纯 CSS 液态玻璃风格的高光条、内阴影、双层描边
+- 新增 NOTICE 保留 Apache-2.0 版权声明
+- Android 12 及以下仍退回渐变毛玻璃

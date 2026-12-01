@@ -31,47 +31,16 @@ import android.widget.TextView;
  */
 public class GlassBar extends LinearLayout {
 
-    private static final String AGSL =
-        "uniform shader backdrop;\n"
-            + "uniform float2 uSize;\n"
-            + "uniform float uRadius;\n"
-            + "uniform float uEdge;\n"
-            + "uniform float uTint;\n"
-            + "\n"
-            + "float sdf(float2 p, float2 halfSize, float r) {\n"
-            + "  float2 q = abs(p) - (halfSize - r);\n"
-            + "  return min(max(q.x, q.y), 0.0) + length(max(q, 0.0)) - r;\n"
-            + "}\n"
-            + "\n"
-            + "half4 main(float2 coord) {\n"
-            + "  float2 c = uSize * 0.5;\n"
-            + "  float2 p = coord - c;\n"
-            + "  float sd = sdf(p, c, uRadius);\n"
-            + "  float edge = smoothstep(0.0, -uEdge, sd);\n"
-            + "  float2 dir = normalize(p + float2(1e-5, 1e-5));\n"
-            + "  float2 uv = coord + dir * edge * uEdge * 1.8;\n"
-            + "  half3 base = backdrop.eval(uv).rgb;\n"
-            + "  half3 rShift = backdrop.eval(uv + dir * 5.0).rgb;\n"
-            + "  half3 bShift = backdrop.eval(uv - dir * 5.0).rgb;\n"
-            + "  base.r = mix(base.r, rShift.r, edge * 0.75);\n"
-            + "  base.b = mix(base.b, bShift.b, edge * 0.75);\n"
-            + "  base = mix(base, half3(1.0), uTint);\n"
-            + "  float rim = smoothstep(-2.0, 0.0, sd) * (1.0 - smoothstep(0.0, 2.0, sd));\n"
-            + "  base += half3(rim * 0.35);\n"
-            + "  float inner = smoothstep(0.0, -14.0, sd);\n"
-            + "  base *= (1.0 - inner * 0.16);\n"
-            + "  float topLight = smoothstep(0.0, 0.12, coord.y / uSize.y)"
-            + " * (1.0 - smoothstep(0.12, 0.45, coord.y / uSize.y));\n"
-            + "  base += half3(topLight * 0.10);\n"
-            + "  return half4(base, 1.0);\n"
-            + "}\n";
-
     private final Paint bodyPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint borderPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint highlightPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint shadowPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint pillPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint glassPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint innerShadowPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint specularPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint circlePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint edgePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final RectF rect = new RectF();
     private final Path clipPath = new Path();
 
@@ -165,7 +134,7 @@ public class GlassBar extends LinearLayout {
             if (runtimeShader == null) {
                 runtimeShader = Class.forName("android.graphics.RuntimeShader")
                     .getConstructor(String.class)
-                    .newInstance(AGSL);
+                    .newInstance(LiquidGlassShaders.REFRACTION_DISPERSION);
             }
             bitmapShader = new BitmapShader(backdrop, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP);
             Matrix matrix = new Matrix();
@@ -175,15 +144,21 @@ public class GlassBar extends LinearLayout {
 
             Class<?> shaderClass = runtimeShader.getClass();
             shaderClass.getMethod("setInputShader", String.class, Shader.class)
-                .invoke(runtimeShader, "backdrop", bitmapShader);
+                .invoke(runtimeShader, "content", bitmapShader);
             shaderClass.getMethod("setFloatUniform", String.class, Float.TYPE, Float.TYPE)
-                .invoke(runtimeShader, "uSize", (float) getWidth(), (float) getHeight());
+                .invoke(runtimeShader, "size", (float) getWidth(), (float) getHeight());
+            shaderClass.getMethod("setFloatUniform", String.class, Float.TYPE, Float.TYPE)
+                .invoke(runtimeShader, "offset", 0f, 0f);
+            shaderClass.getMethod("setFloatUniform", String.class, Float.TYPE, Float.TYPE, Float.TYPE, Float.TYPE)
+                .invoke(runtimeShader, "cornerRadii", dp(28), dp(28), dp(28), dp(28));
             shaderClass.getMethod("setFloatUniform", String.class, Float.TYPE)
-                .invoke(runtimeShader, "uRadius", dp(28));
+                .invoke(runtimeShader, "refractionHeight", dp(22));
             shaderClass.getMethod("setFloatUniform", String.class, Float.TYPE)
-                .invoke(runtimeShader, "uEdge", dp(18));
+                .invoke(runtimeShader, "refractionAmount", dp(9));
             shaderClass.getMethod("setFloatUniform", String.class, Float.TYPE)
-                .invoke(runtimeShader, "uTint", night ? 0.04f : 0.08f);
+                .invoke(runtimeShader, "depthEffect", 0.25f);
+            shaderClass.getMethod("setFloatUniform", String.class, Float.TYPE)
+                .invoke(runtimeShader, "chromaticAberration", 1.6f);
             glassPaint.setShader((Shader) runtimeShader);
         } catch (Throwable t) {
             runtimeShader = null;
@@ -253,6 +228,39 @@ public class GlassBar extends LinearLayout {
         clipPath.addRoundRect(rect, radius, radius, Path.Direction.CW);
     }
 
+    /** 按纯 CSS 液态玻璃的构成叠加：内阴影、45° 高光、双层描边、内圈细线。 */
+    private void drawCssGlass(Canvas canvas, float radius) {
+        innerShadowPaint.setStyle(Paint.Style.STROKE);
+        innerShadowPaint.setStrokeWidth(dp(3));
+        innerShadowPaint.setColor(night ? 0x20000000 : 0x26000000);
+        RectF inset = new RectF(rect.left + dp(2), rect.top + dp(2),
+            rect.right - dp(2), rect.bottom - dp(2));
+        canvas.drawRoundRect(inset, radius - dp(2), radius - dp(2), innerShadowPaint);
+        innerShadowPaint.setStrokeWidth(dp(6));
+        innerShadowPaint.setColor(night ? 0x14000000 : 0x1A000000);
+        inset.inset(dp(3), dp(3));
+        canvas.drawRoundRect(inset, radius - dp(4), radius - dp(4), innerShadowPaint);
+
+        specularPaint.setShader(new LinearGradient(
+            rect.left, rect.bottom, rect.right, rect.top,
+            new int[]{0xCCFFFFFF, 0x00FFFFFF, 0x00FFFFFF, 0xCCFFFFFF},
+            new float[]{0f, 0.16f, 0.84f, 1f},
+            Shader.TileMode.CLAMP));
+        canvas.drawRoundRect(rect, radius, radius, specularPaint);
+
+        circlePaint.setStyle(Paint.Style.STROKE);
+        circlePaint.setStrokeWidth(dp(1));
+        circlePaint.setColor(0x33FFFFFF);
+        RectF inner = new RectF(rect.left + dp(4.5f), rect.top + dp(4.5f),
+            rect.right - dp(4.5f), rect.bottom - dp(4.5f));
+        canvas.drawRoundRect(inner, radius - dp(4.5f), radius - dp(4.5f), circlePaint);
+
+        edgePaint.setStyle(Paint.Style.STROKE);
+        edgePaint.setStrokeWidth(dp(1));
+        edgePaint.setColor(night ? 0x33FFFFFF : 0x14FFFFFF);
+        canvas.drawRoundRect(rect, radius, radius, edgePaint);
+    }
+
     private int withAlpha(int color, int alpha) {
         return (color & 0x00FFFFFF) | (alpha << 24);
     }
@@ -271,14 +279,11 @@ public class GlassBar extends LinearLayout {
         boolean liquid = glassPaint.getShader() != null;
         if (liquid) {
             canvas.drawRoundRect(rect, radius, radius, glassPaint);
-            // 叠一层轻微白色，避免背景过暗时对比不足
-            bodyPaint.setAlpha(night ? 16 : 10);
-            canvas.drawRoundRect(rect, radius, radius, bodyPaint);
-            bodyPaint.setAlpha(255);
         } else {
             canvas.drawRoundRect(rect, radius, radius, bodyPaint);
             canvas.drawRoundRect(rect, radius, radius, highlightPaint);
         }
+        drawCssGlass(canvas, radius);
 
         if (selectedIndex >= 0 && selectedIndex < getChildCount()) {
             View item = getChildAt(selectedIndex);

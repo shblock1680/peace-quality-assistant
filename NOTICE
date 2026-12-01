@@ -1,0 +1,7 @@
+Peace画质助手
+Copyright 2026 shblock1680
+
+This product includes software developed by Kyant (https://github.com/Kyant0/AndroidLiquidGlass),
+licensed under the Apache License, Version 2.0.
+File: app/src/main/java/com/pubgquality/assistant/LiquidGlassShaders.java
+(AGSL refraction & dispersion shaders from backdrop/internal/Shaders.kt)
