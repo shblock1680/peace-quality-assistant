@@ -130,7 +130,7 @@
             android:layout_width="22dp"
             android:layout_height="22dp"
             android:contentDescription="代理"
-            android:src="@drawable/ic_tab_settings" />
+            android:src="@drawable/ic_tab_proxy" />
 
         <TextView
             android:id="@+id/tabLabel"
