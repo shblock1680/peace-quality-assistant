@@ -50,14 +50,29 @@ public class GlassButton extends MaterialButton {
         setAllCaps(false);
         build();
         if (material) {
-            materialPaint.setColor(resolveAttr("colorPrimary", 0xFF5B9BFF));
-            setTextColor(resolveAttr("colorOnPrimary", 0xFFFFFFFF));
+            materialPaint.setColor(accentColor());
+            enabledTextColor = 0xFFFFFFFF;
+            setTextColor(enabledTextColor);
         }
         // MaterialButton 默认文字色是 colorOnPrimary（白），在浅色玻璃上不可见；只在仍是默认色时才改
-        int onPrimary = resolveAttr("colorOnPrimary", 0xFFFFFFFF);
-        if (getCurrentTextColor() == onPrimary) {
-            enabledTextColor = resolveAttr("colorOnSurface", 0xFF1B1B1F);
-            setTextColor(enabledTextColor);
+        if (!material) {
+            int onPrimary = resolveAttr("colorOnPrimary", 0xFFFFFFFF);
+            if (getCurrentTextColor() == onPrimary) {
+                enabledTextColor = resolveAttr("colorOnSurface", 0xFF1B1B1F);
+                setTextColor(enabledTextColor);
+            }
+        }
+    }
+
+    /** Material 风格按钮用固定强调色（避免深色主题下 primary 被动态色冲淡成灰白）。 */
+    private int accentColor() {
+        switch (ThemeUtil.accent(getContext())) {
+            case "blue": return 0xFF5B9BFF;
+            case "purple": return 0xFFB18CFF;
+            case "green": return 0xFF4CD9A6;
+            case "pink": return 0xFFFF8FC7;
+            case "red": return 0xFFFF6B6B;
+            default: return 0xFFFFB74D;
         }
     }
 
