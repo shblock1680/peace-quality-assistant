@@ -422,3 +422,9 @@
 - 液态玻璃：底部玻璃栏导航，「外观（深/浅色）」模块隐藏
 - 安卓风格：去掉底栏，恢复左上角 AI / 浏览器、右上角 设置 三个按钮，并显示「外观」模块
 - 风格保存在 `theme.ui_style`（默认 glass），GlassNav 在安卓风格下不挂载底栏
+
+## v8.3 — 安卓风格回到 Material，玻璃风格锁定浅色
+
+- 安卓风格下 `GlassCard`/`GlassButton` 改为 Material 绘制：卡片=surface 色 + 16dp 圆角 + outline 描边；按钮=主题主色实心 + onPrimary 文字
+- 液态玻璃风格强制浅色：`ThemeUtil.themeRes` 与 `isNight` 在 glass 下恒为浅色，「外观」模块继续隐藏
+- 安卓风格仍可在设置里切深/浅色，走系统 Material 主题

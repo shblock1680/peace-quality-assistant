@@ -27,6 +27,9 @@ public class GlassCard extends FrameLayout {
     private final RectF rect = new RectF();
     private final Path path = new Path();
     private boolean night;
+    private boolean material;
+    private final Paint materialPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint materialStroke = new Paint(Paint.ANTI_ALIAS_FLAG);
     private float corner;
     private android.graphics.Bitmap cache;
 
@@ -40,6 +43,14 @@ public class GlassCard extends FrameLayout {
         night = (getResources().getConfiguration().uiMode
             & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
         corner = dp(20);
+        material = !ThemeUtil.isGlassStyle(context);
+        if (material) {
+            corner = dp(16);
+            materialPaint.setColor(resolve("colorSurface", 0xFFF7F7FA));
+            materialStroke.setStyle(Paint.Style.STROKE);
+            materialStroke.setStrokeWidth(dp(1));
+            materialStroke.setColor(resolve("colorOutlineVariant", 0xFFD5D8DE));
+        }
         buildPaints();
     }
 
@@ -102,8 +113,25 @@ public class GlassCard extends FrameLayout {
         c.drawRoundRect(rect, corner, corner, border);
     }
 
+    private int resolve(String name, int fallback) {
+        int id = getResources().getIdentifier(name, "attr", getContext().getPackageName());
+        android.util.TypedValue tv = new android.util.TypedValue();
+        if (id != 0 && getContext().getTheme().resolveAttribute(id, tv, true)
+            && tv.type >= android.util.TypedValue.TYPE_FIRST_COLOR_INT
+            && tv.type <= android.util.TypedValue.TYPE_LAST_COLOR_INT) {
+            return tv.data;
+        }
+        return fallback;
+    }
+
     @Override
     protected void onDraw(Canvas canvas) {
+        if (material) {
+            canvas.drawRoundRect(rect, corner, corner, materialPaint);
+            canvas.drawRoundRect(rect, corner, corner, materialStroke);
+            super.onDraw(canvas);
+            return;
+        }
         if (cache != null && !cache.isRecycled()) {
             canvas.drawBitmap(cache, 0, 0, null);
         } else {

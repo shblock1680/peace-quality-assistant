@@ -54,6 +54,9 @@ public final class ThemeUtil {
 
     /** 当前是否应该用浅色。auto 时跟随系统。 */
     public static boolean isNight(Context context) {
+        if (isGlassStyle(context)) {
+            return false;
+        }
         String mode = mode(context);
         if ("light".equals(mode)) {
             return false;
@@ -76,7 +79,7 @@ public final class ThemeUtil {
     }
 
     public static int themeRes(Context context) {
-        boolean light = !isNight(context);
+        boolean light = !isNight(context) || isGlassStyle(context);
         String accent = accent(context);
         if (light) {
             switch (accent) {
