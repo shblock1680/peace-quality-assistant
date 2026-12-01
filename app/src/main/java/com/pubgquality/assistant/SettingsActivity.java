@@ -90,9 +90,11 @@ public class SettingsActivity extends AppCompatActivity {
         View styleCard = findViewById(R.id.btnStyleGlass);
         if (styleCard != null) {
             boolean glass = ThemeUtil.isGlassStyle(this);
-            findViewById(R.id.cardAppearance).setVisibility(glass ? View.GONE : View.VISIBLE);
+            findViewById(R.id.cardAppearance).setVisibility(
+                (glass || ThemeUtil.isClassicStyle(this)) ? View.GONE : View.VISIBLE);
             findViewById(R.id.btnStyleGlass).setOnClickListener(v -> applyStyle("glass"));
             findViewById(R.id.btnStyleAndroid).setOnClickListener(v -> applyStyle("android"));
+            findViewById(R.id.btnStyleClassic).setOnClickListener(v -> applyStyle("classic"));
         }
         findViewById(R.id.btnClearChats).setOnClickListener(v ->
             GlassDialog.confirm(this, "清除聊天记录", "删除所有会话和聊天记录？无法恢复。", "清除", () -> {

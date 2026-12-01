@@ -45,7 +45,7 @@ public class GlassCard extends FrameLayout {
         corner = dp(20);
         material = !ThemeUtil.isGlassStyle(context);
         if (material) {
-            corner = dp(16);
+            corner = ThemeUtil.isClassicStyle(context) ? dp(20) : dp(16);
             materialPaint.setColor(resolve("colorSurface", 0xFFF7F7FA));
             materialStroke.setStyle(Paint.Style.STROKE);
             materialStroke.setStrokeWidth(dp(1));

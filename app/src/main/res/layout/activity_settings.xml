@@ -65,6 +65,12 @@
                         android:text="液态玻璃" />
 
                     <com.pubgquality.assistant.GlassButton
+                        android:id="@+id/btnStyleClassic"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="10dp"
+                        android:layout_weight="1"
+                        android:text="经典风格" />                    <com.pubgquality.assistant.GlassButton
                         android:id="@+id/btnStyleAndroid"
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"

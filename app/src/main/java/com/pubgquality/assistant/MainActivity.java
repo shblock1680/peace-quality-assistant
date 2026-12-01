@@ -149,7 +149,9 @@ public class MainActivity extends AppCompatActivity {
     protected void onCreate(Bundle savedInstanceState) {
         appliedTheme = ThemeUtil.themeRes(this);
         setTheme(appliedTheme);
-        DynamicColors.applyToActivityIfAvailable(this);
+        if (!ThemeUtil.isClassicStyle(this)) {
+            DynamicColors.applyToActivityIfAvailable(this);
+        }
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_main);
 
