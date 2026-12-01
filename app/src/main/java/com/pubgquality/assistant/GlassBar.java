@@ -41,6 +41,7 @@ public class GlassBar extends LinearLayout {
     private final Paint specularPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint circlePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint edgePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint dispersionPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint highlightShaderPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private Object highlightShader;
     private final RectF rect = new RectF();

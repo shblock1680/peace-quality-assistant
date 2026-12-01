@@ -29,6 +29,7 @@ public class GlassButton extends MaterialButton {
     private boolean night;
     private ObjectAnimator animator;
     private android.graphics.Bitmap cache;
+    private int enabledTextColor;
 
     public GlassButton(Context context) {
         this(context, null);
@@ -43,6 +44,12 @@ public class GlassButton extends MaterialButton {
         setStateListAnimator(null);
         setAllCaps(false);
         build();
+        // MaterialButton 默认文字色是 colorOnPrimary（白），在浅色玻璃上不可见；只在仍是默认色时才改
+        int onPrimary = resolveAttr("colorOnPrimary", 0xFFFFFFFF);
+        if (getCurrentTextColor() == onPrimary) {
+            enabledTextColor = resolveAttr("colorOnSurface", 0xFF1B1B1F);
+            setTextColor(enabledTextColor);
+        }
     }
 
     private int resolveAttr(String name, int fallback) {
@@ -61,7 +68,7 @@ public class GlassButton extends MaterialButton {
     }
 
     private void build() {
-        base.setColor(night ? 0x26FFFFFF : 0x99FFFFFF);
+        base.setColor(night ? 0x26FFFFFF : 0xE6FFFFFF);
         rim.setStyle(Paint.Style.STROKE);
         rim.setStrokeWidth(dp(1));
         rim.setColor(night ? 0x33FFFFFF : 0xCCFFFFFF);
@@ -104,6 +111,22 @@ public class GlassButton extends MaterialButton {
         inset.inset(dp(1), dp(1));
         c.drawRoundRect(inset, r - dp(1), r - dp(1), inner);
         c.drawRoundRect(rect, r, r, edge);
+    }
+
+    @Override
+    protected void drawableStateChanged() {
+        super.drawableStateChanged();
+        if (isEnabled()) {
+            if (enabledTextColor != 0) {
+                setTextColor(enabledTextColor);
+            }
+        } else {
+            if (enabledTextColor == 0) {
+                enabledTextColor = getCurrentTextColor();
+            }
+            int onSurface = resolveAttr("colorOnSurface", 0xFF1B1B1F);
+            setTextColor((onSurface & 0x00FFFFFF) | 0xB3000000);
+        }
     }
 
     @Override

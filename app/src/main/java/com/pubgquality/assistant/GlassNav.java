@@ -34,15 +34,21 @@ public final class GlassNav {
         params.setMargins(dp(activity, 16), 0, dp(activity, 16), dp(activity, 14));
         content.addView(bar, params);
 
-        // 内容底部留出底栏高度，避免被遮住
-        for (int i = 0; i < content.getChildCount(); i++) {
-            View child = content.getChildAt(i);
-            if (child == bar) {
-                continue;
+        // 底部留白加到滚动容器里，让根布局铺满窗口（壁纸/背景可以延伸到玻璃底栏下面）
+        View scroll = findScroll(content);
+        if (scroll != null) {
+            scroll.setPadding(scroll.getPaddingLeft(), scroll.getPaddingTop(),
+                scroll.getPaddingRight(), scroll.getPaddingBottom() + dp(activity, 96));
+        } else {
+            for (int i = 0; i < content.getChildCount(); i++) {
+                View child = content.getChildAt(i);
+                if (child == bar) {
+                    continue;
+                }
+                child.setPadding(child.getPaddingLeft(), child.getPaddingTop(),
+                    child.getPaddingRight(), child.getPaddingBottom() + dp(activity, 96));
+                break;
             }
-            child.setPadding(child.getPaddingLeft(), child.getPaddingTop(),
-                child.getPaddingRight(), child.getPaddingBottom() + dp(activity, 96));
-            break;
         }
 
         final GlassBar glassBar = (GlassBar) bar;
@@ -69,6 +75,22 @@ public final class GlassNav {
             lastTab = selected;
             open(activity, target, direction < 0, true);
         });
+    }
+
+    private static View findScroll(View root) {
+        if (root instanceof androidx.core.widget.NestedScrollView || root instanceof android.widget.ScrollView) {
+            return root;
+        }
+        if (root instanceof android.view.ViewGroup) {
+            android.view.ViewGroup group = (android.view.ViewGroup) root;
+            for (int i = 0; i < group.getChildCount(); i++) {
+                View found = findScroll(group.getChildAt(i));
+                if (found != null) {
+                    return found;
+                }
+            }
+        }
+        return null;
     }
 
     private static int dp(Activity activity, float value) {
