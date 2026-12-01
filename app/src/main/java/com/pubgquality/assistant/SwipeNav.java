@@ -14,6 +14,20 @@ public final class SwipeNav {
     private SwipeNav() {
     }
 
+    /** 在窗口层拦截触摸并安装滑动切换（不改各 Activity 的 dispatchTouchEvent）。 */
+    public static void install(Activity activity, int currentTab) {
+        final GestureDetector detector = detector(activity,
+            () -> GlassNav.next(activity, currentTab),
+            () -> GlassNav.prev(activity, currentTab));
+        final android.view.Window.Callback original = activity.getWindow().getCallback();
+        activity.getWindow().setCallback(new androidx.appcompat.view.WindowCallbackWrapper(original) {
+            @Override
+            public boolean dispatchTouchEvent(android.view.MotionEvent event) {
+                detector.onTouchEvent(event);
+                return super.dispatchTouchEvent(event);
+            }
+        });
+    }
     public static GestureDetector detector(Activity activity, Runnable onNext, Runnable onPrev) {
         float density = activity.getResources().getDisplayMetrics().density;
         final int minDistance = Math.round(MIN_DISTANCE_DP * density);
