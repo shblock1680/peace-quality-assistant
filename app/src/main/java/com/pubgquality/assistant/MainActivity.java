@@ -114,7 +114,6 @@ public class MainActivity extends AppCompatActivity {
     private MaterialButton btnLaunchGame;
     private MaterialButton btnTutorial;
     private volatile boolean rootAvailable;
-    private android.view.GestureDetector swipeDetector;
     private int appliedTheme;
     private NestedScrollView scrollView;
     private View tourOverlay;
@@ -161,9 +160,7 @@ public class MainActivity extends AppCompatActivity {
         btnLaunchGame = findViewById(R.id.btnLaunchGame);
         btnTutorial = findViewById(R.id.btnTutorial);
         GlassNav.attach(this, GlassNav.TAB_HOME);
-        swipeDetector = SwipeNav.detector(this,
-            () -> GlassNav.next(this, GlassNav.TAB_HOME),
-            () -> GlassNav.prev(this, GlassNav.TAB_HOME));
+        SwipePager.install(this, GlassNav.TAB_HOME);
 
         btnPermission.setOnClickListener(v -> requestPermission());
         btnApplyUnlock.setOnClickListener(v -> applyUnlock());
@@ -186,14 +183,6 @@ public class MainActivity extends AppCompatActivity {
             main.post(this::refreshStatus);
         });
         maybeShowTour();
-    }
-
-    @Override
-    public boolean dispatchTouchEvent(android.view.MotionEvent event) {
-        if (swipeDetector != null) {
-            swipeDetector.onTouchEvent(event);
-        }
-        return super.dispatchTouchEvent(event);
     }
 
     @Override

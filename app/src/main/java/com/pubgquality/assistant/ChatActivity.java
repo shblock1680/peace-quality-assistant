@@ -67,7 +67,7 @@ public class ChatActivity extends AppCompatActivity {
         setContentView(R.layout.activity_chat);
 
         GlassNav.attach(this, GlassNav.TAB_AI);
-        SwipeNav.install(this, GlassNav.TAB_AI);
+        SwipePager.install(this, GlassNav.TAB_AI);
         messages = findViewById(R.id.messages);
         chatScroll = findViewById(R.id.chatScroll);
         input = findViewById(R.id.input);

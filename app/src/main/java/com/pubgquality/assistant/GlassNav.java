@@ -55,28 +55,37 @@ public final class GlassNav {
 
     /** 下一 tab（左右滑动用）。 */
     public static void next(Activity activity, int current) {
-        open(activity, (current + 1) % 4, true);
+        open(activity, (current + 1) % 4, true, false);
+    }
+
+    public static void prev(Activity activity, int current) {
+        open(activity, (current + 3) % 4, false, false);
+    }
+
+    /** 跟手翻页：带入场偏移。 */
+    public static void nextWithOffset(Activity activity, int current) {
+        open(activity, (current + 1) % 4, true, true);
+    }
+
+    public static void prevWithOffset(Activity activity, int current) {
+        open(activity, (current + 3) % 4, false, true);
     }
 
     /** 上一 tab（左右滑动用）。 */
-    public static void prev(Activity activity, int current) {
-        open(activity, (current + 3) % 4, false);
-    }
-
     private static void open(Activity activity, int index) {
-        open(activity, index, true);
+        open(activity, index, true, false);
     }
 
-    private static void open(Activity activity, int index, boolean forward) {
+    private static void open(Activity activity, int index, boolean forward, boolean withOffset) {
         switch (index) {
             case TAB_BROWSER:
-                go(activity, BrowserActivity.class, forward);
+                go(activity, BrowserActivity.class, forward, withOffset);
                 break;
             case TAB_AI:
-                go(activity, ChatActivity.class, forward);
+                go(activity, ChatActivity.class, forward, withOffset);
                 break;
             case TAB_SETTINGS:
-                go(activity, SettingsActivity.class, forward);
+                go(activity, SettingsActivity.class, forward, withOffset);
                 break;
             case TAB_HOME:
             default:
@@ -85,16 +94,18 @@ public final class GlassNav {
         }
     }
 
-    private static void go(Activity activity, Class<?> target, boolean forward) {
+    private static void go(Activity activity, Class<?> target, boolean forward, boolean withOffset) {
         if (activity.getClass() == target) {
             return;
         }
         Intent intent = new Intent(activity, target);
         intent.addFlags(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT);
+        if (withOffset) {
+            int width = activity.getWindow().getDecorView().getWidth();
+            intent.putExtra(SwipePager.EXTRA_SWIPE_IN, forward ? (float) width : (float) -width);
+        }
         activity.startActivity(intent);
-        activity.overridePendingTransition(
-            forward ? R.anim.slide_in_right : R.anim.slide_in_left,
-            forward ? R.anim.slide_out_left : R.anim.slide_out_right);
+        activity.overridePendingTransition(0, 0);
     }
 
     private static void goHome(Activity activity) {
@@ -105,6 +116,6 @@ public final class GlassNav {
         intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
         activity.startActivity(intent);
         activity.finish();
-        activity.overridePendingTransition(R.anim.slide_in_left, R.anim.slide_out_right);
+        activity.overridePendingTransition(0, 0);
     }
 }
