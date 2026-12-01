@@ -47,7 +47,6 @@ public class GlassBar extends LinearLayout {
         night = (getResources().getConfiguration().uiMode
             & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
         primaryColor = resolveColor(androidx.appcompat.R.attr.colorPrimary, 0xFF5B9BFF);
-        setLayerType(LAYER_TYPE_SOFTWARE, null);
         setPadding(dp(8), dp(6), dp(8), dp(6));
     }
 
@@ -128,11 +127,9 @@ public class GlassBar extends LinearLayout {
             new int[]{night ? 0x2EFFFFFF : 0x66FFFFFF, 0x00FFFFFF},
             null, Shader.TileMode.CLAMP));
 
-        // 胶囊底座（阴影）
+        // 轻量阴影：两层低透明度圆角矩形，避免 BlurMaskFilter 的软件绘制开销
         shadowPaint.setShader(null);
-        shadowPaint.setColor(0x40000000);
-        shadowPaint.setMaskFilter(new android.graphics.BlurMaskFilter(dp(12),
-            android.graphics.BlurMaskFilter.Blur.NORMAL));
+        shadowPaint.setColor(0x1F000000);
 
         pillPaint.setShader(null);
         pillPaint.setColor(withAlpha(primaryColor, night ? 46 : 38));
@@ -148,8 +145,11 @@ public class GlassBar extends LinearLayout {
     @Override
     protected void onDraw(Canvas canvas) {
         float radius = dp(28);
-        // 阴影
-        canvas.drawRoundRect(rect.left, rect.top + dp(3), rect.right, rect.bottom + dp(3),
+        // 阴影（两层，开销很小）
+        canvas.drawRoundRect(rect.left, rect.top + dp(5), rect.right, rect.bottom + dp(5),
+            radius, radius, shadowPaint);
+        shadowPaint.setColor(0x26000000);
+        canvas.drawRoundRect(rect.left, rect.top + dp(2), rect.right, rect.bottom + dp(2),
             radius, radius, shadowPaint);
 
         // 玻璃主体

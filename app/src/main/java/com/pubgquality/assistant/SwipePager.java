@@ -51,7 +51,7 @@ public final class SwipePager {
         float offset = intent.getFloatExtra(EXTRA_SWIPE_IN, 0f);
         intent.removeExtra(EXTRA_SWIPE_IN);
         content.setTranslationX(offset);
-        content.animate().translationX(0f).setDuration(220).start();
+        content.post(() -> content.animate().translationX(0f).setDuration(180).start());
     }
 
     public static void install(Activity activity, int currentTab) {
@@ -139,19 +139,11 @@ public final class SwipePager {
                     break;
                 }
                 if (goNext) {
-                    float target = -width;
-                    content.animate().translationX(target).setDuration(180)
-                        .withEndAction(() -> {
-                            content.setTranslationX(0f);
-                            GlassNav.nextWithOffset(activity, currentTab);
-                        }).start();
+                    content.setTranslationX(0f);
+                    GlassNav.nextWithOffset(activity, currentTab);
                 } else if (goPrev) {
-                    float target = width;
-                    content.animate().translationX(target).setDuration(180)
-                        .withEndAction(() -> {
-                            content.setTranslationX(0f);
-                            GlassNav.prevWithOffset(activity, currentTab);
-                        }).start();
+                    content.setTranslationX(0f);
+                    GlassNav.prevWithOffset(activity, currentTab);
                 } else {
                     content.animate().translationX(0f).setDuration(160).start();
                 }

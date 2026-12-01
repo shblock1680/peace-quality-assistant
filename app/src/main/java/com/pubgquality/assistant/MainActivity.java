@@ -176,7 +176,7 @@ public class MainActivity extends AppCompatActivity {
 
         scrollView = findViewById(R.id.scrollView);
         applyWallpaper();
-        showLastCrash();
+        io.execute(this::showLastCrash);
         refreshStatus();
         io.execute(() -> {
             rootAvailable = RootShell.hasRoot();

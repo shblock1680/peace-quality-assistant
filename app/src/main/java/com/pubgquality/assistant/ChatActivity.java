@@ -128,25 +128,35 @@ public class ChatActivity extends AppCompatActivity {
 
     // ------------------------------------------------------ 会话
 
-    private void loadSession(String id) {
+    private void loadSession(final String id) {
         sessionId = id;
-        history = new JSONArray();
+        final JSONArray empty = new JSONArray();
+        history = empty;
         systemAdded = false;
-        messages.removeAllViews();
-        JSONArray stored = ChatStore.load(this, id);
-        for (int i = 0; i < stored.length(); i++) {
-            JSONObject item = stored.optJSONObject(i);
-            if (item == null) {
-                continue;
-            }
-            String role = item.optString("role", "");
-            String content = item.optString("content", "");
-            if (content.isEmpty()) {
-                continue;
-            }
-            history.put(item);
-            addBubble(content, "user".equals(role));
-        }
+        IO.execute(() -> {
+            final JSONArray stored = ChatStore.load(this, id);
+            main.post(() -> {
+                if (!id.equals(sessionId)) {
+                    return;
+                }
+                messages.removeAllViews();
+                JSONArray fresh = new JSONArray();
+                for (int i = 0; i < stored.length(); i++) {
+                    JSONObject item = stored.optJSONObject(i);
+                    if (item == null) {
+                        continue;
+                    }
+                    String role = item.optString("role", "");
+                    String content = item.optString("content", "");
+                    if (content.isEmpty()) {
+                        continue;
+                    }
+                    fresh.put(item);
+                    addBubble(content, "user".equals(role));
+                }
+                history = fresh;
+            });
+        });
     }
 
     private void persist(String sid, String role, String content) {
