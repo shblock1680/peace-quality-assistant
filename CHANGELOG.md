@@ -499,3 +499,11 @@
 - 新增 `GlassBackdrop.isSettings(context)`：识别当前是否在设置页
 - 设置页内 GlassCard / GlassButton 关闭折射与色散，改用干净的浅色玻璃（不再透出壁纸树影）
 - 首页等其他页面保持全组件折射
+
+## v9.7 — 首次启动免责声明 + 检查更新
+
+- 新增 `DisclaimerActivity`：首次启动展示免责声明，必须滚动到底部、勾选「我已阅读并理解」后才能点「同意并进入」；不同意则退出应用
+- 新增 `UpdateChecker`：启动时请求 GitHub `releases/latest`，有新版本弹出带更新日志的玻璃弹窗
+  - 「立即更新」→ 调用系统 DownloadManager 下载 APK 到 Download 目录，完成后点通知安装
+  - 「暂不更新」→ 记录该版本号，下次不再提示同一版本
+- 版本号从 2.0 提升到 9.7，与发布 tag 对齐

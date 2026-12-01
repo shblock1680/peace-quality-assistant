@@ -153,7 +153,14 @@ public class MainActivity extends AppCompatActivity {
             DynamicColors.applyToActivityIfAvailable(this);
         }
         super.onCreate(savedInstanceState);
+        if (!ThemeUtil.disclaimerAccepted(this)) {
+            startActivity(new android.content.Intent(this, DisclaimerActivity.class));
+            finish();
+            return;
+        }
         setContentView(R.layout.activity_main);
+        UpdateChecker.setCurrentActivity(this);
+        UpdateChecker.check(this);
 
         statusText = findViewById(R.id.statusText);
         gameInfo = findViewById(R.id.gameInfo);
@@ -220,6 +227,7 @@ public class MainActivity extends AppCompatActivity {
     @Override
     protected void onResume() {
         super.onResume();
+        UpdateChecker.setCurrentActivity(this);
         if (appliedStyle != null && !appliedStyle.equals(ThemeUtil.style(this))) {
             recreate();
             return;

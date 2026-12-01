@@ -17,6 +17,8 @@ public final class ThemeUtil {
     public static final String KEY_STYLE = "ui_style";
     public static final String KEY_GLASS_FX = "glass_fx";
     public static final String KEY_REFRACTION_ALL = "refraction_all";
+    public static final String KEY_DISCLAIMER = "disclaimer_accepted";
+    public static final String KEY_LAST_TAG = "last_seen_tag";
     public static final String KEY_MODE = "appearance_mode";
     public static final String KEY_CARD_OPACITY = "card_opacity";
 
@@ -148,6 +150,22 @@ public final class ThemeUtil {
 
     public static void setRefractionAll(Context context, boolean enabled) {
         prefs(context).edit().putBoolean(KEY_REFRACTION_ALL, enabled).apply();
+    }
+
+    public static boolean disclaimerAccepted(Context context) {
+        return prefs(context).getBoolean(KEY_DISCLAIMER, false);
+    }
+
+    public static void setDisclaimerAccepted(Context context, boolean accepted) {
+        prefs(context).edit().putBoolean(KEY_DISCLAIMER, accepted).apply();
+    }
+
+    public static String lastSeenTag(Context context) {
+        return prefs(context).getString(KEY_LAST_TAG, "");
+    }
+
+    public static void setLastSeenTag(Context context, String tag) {
+        prefs(context).edit().putString(KEY_LAST_TAG, tag).apply();
     }
 
     public static File wallpaperFile(Context context) {
