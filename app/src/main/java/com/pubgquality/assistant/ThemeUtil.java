@@ -15,6 +15,7 @@ public final class ThemeUtil {
     public static final String KEY_ACCENT = "accent";
     public static final String KEY_WALLPAPER = "wallpaper";
     public static final String KEY_STYLE = "ui_style";
+    public static final String KEY_GLASS_FX = "glass_fx";
     public static final String KEY_MODE = "appearance_mode";
     public static final String KEY_CARD_OPACITY = "card_opacity";
 
@@ -128,6 +129,15 @@ public final class ThemeUtil {
 
     public static boolean isClassicStyle(Context context) {
         return "classic".equals(style(context));
+    }
+
+    /** 液态玻璃折射特效（AGSL）；默认关闭，避免低端设备卡顿。 */
+    public static boolean glassFx(Context context) {
+        return prefs(context).getBoolean(KEY_GLASS_FX, false);
+    }
+
+    public static void setGlassFx(Context context, boolean enabled) {
+        prefs(context).edit().putBoolean(KEY_GLASS_FX, enabled).apply();
     }
 
     public static File wallpaperFile(Context context) {

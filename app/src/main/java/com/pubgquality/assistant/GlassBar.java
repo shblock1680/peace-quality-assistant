@@ -129,6 +129,9 @@ public class GlassBar extends LinearLayout {
     }
 
     private void scheduleCapture() {
+        if (!ThemeUtil.glassFx(getContext())) {
+            return;
+        }
         removeCallbacks(captureTask);
         postDelayed(captureTask, 200);
     }
@@ -164,6 +167,11 @@ public class GlassBar extends LinearLayout {
     }
 
     private void buildGlassShader() {
+        if (!ThemeUtil.glassFx(getContext())) {
+            glassPaint.setShader(null);
+            highlightShaderPaint.setShader(null);
+            return;
+        }
         if (backdrop == null || Build.VERSION.SDK_INT < 33 || getWidth() == 0) {
             return;
         }
