@@ -265,7 +265,8 @@ public class GlassBar extends LinearLayout {
             }
         }
         if (fromIndex >= 0 && fromIndex != index) {
-            animatePill(fromIndex, index);
+            final int from = fromIndex;
+            postDelayed(() -> animatePill(from, index), 60);
             fromIndex = -1;
         } else {
             pillCenterX = -1f;
@@ -273,6 +274,39 @@ public class GlassBar extends LinearLayout {
         }
     }
 
+    /** 在当前页面把胶囊滑到目标 tab，动画进行到一半时执行 after（用于切页）。 */
+    public void animateTo(int index, Runnable after) {
+        if (index < 0 || index >= getChildCount() || index == selectedIndex) {
+            if (after != null) {
+                after.run();
+            }
+            return;
+        }
+        int from = selectedIndex;
+        applySelection(index);
+        animatePill(from, index);
+        postDelayed(after, 150);
+    }
+
+    /** 只更新样式，不动胶囊位置。 */
+    private void applySelection(int index) {
+        selectedIndex = index;
+        for (int i = 0; i < getChildCount(); i++) {
+            View item = getChildAt(i);
+            boolean active = i == index;
+            item.setAlpha(active ? 1f : 0.62f);
+            ImageView icon = item.findViewById(R.id.tabIcon);
+            TextView label = item.findViewById(R.id.tabLabel);
+            if (icon != null) {
+                icon.setColorFilter(active ? primaryColor : 0xFF9AA3AF);
+            }
+            if (label != null) {
+                label.setTextColor(active ? primaryColor : (night ? 0xFFB8C0CC : 0xFF5F6673));
+                label.setTypeface(null, active
+                    ? android.graphics.Typeface.BOLD : android.graphics.Typeface.NORMAL);
+            }
+        }
+    }
     /** 点击时的果冻缩放。 */
     public void jelly(int index) {
         View item = getChildAt(index);
@@ -280,11 +314,11 @@ public class GlassBar extends LinearLayout {
             return;
         }
         item.animate().cancel();
-        item.animate().scaleX(0.92f).scaleY(0.92f).setDuration(90)
+        item.animate().withLayer().scaleX(0.92f).scaleY(0.92f).setDuration(70)
             .withEndAction(() -> item.animate()
-                .scaleX(1.06f).scaleY(1.06f).setDuration(140)
+                .scaleX(1.06f).scaleY(1.06f).setDuration(120)
                 .withEndAction(() -> item.animate()
-                    .scaleX(1f).scaleY(1f).setDuration(220)
+                    .scaleX(1f).scaleY(1f).setDuration(180)
                     .setInterpolator(new android.view.animation.OvershootInterpolator(1.8f))
                     .start())
                 .start())
@@ -307,7 +341,7 @@ public class GlassBar extends LinearLayout {
         }
         pillCenterX = start;
         pillAnimator = android.animation.ValueAnimator.ofFloat(start, end);
-        pillAnimator.setDuration(340);
+        pillAnimator.setDuration(300);
         pillAnimator.setInterpolator(new android.view.animation.OvershootInterpolator(1.2f));
         pillAnimator.addUpdateListener(a -> {
             pillCenterX = (float) a.getAnimatedValue();

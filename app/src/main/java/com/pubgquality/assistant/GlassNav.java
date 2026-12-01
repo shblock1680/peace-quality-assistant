@@ -46,24 +46,28 @@ public final class GlassNav {
 
         final GlassBar glassBar = (GlassBar) bar;
         glassBar.setBackdropSource(content.getChildAt(0));
-        glassBar.setFromIndex(lastTab >= 0 && lastTab != selected ? lastTab : -1);
+        glassBar.setFromIndex(-1);
         glassBar.setSelectedIndex(selected);
         lastTab = selected;
         for (int i = 0; i < glassBar.getChildCount(); i++) {
             final int index = i;
             glassBar.getChildAt(i).setOnClickListener(v -> {
                 glassBar.jelly(index);
-                lastTab = selected;
-                open(activity, index, index > selected, index != selected);
+                glassBar.animateTo(index, () -> {
+                    lastTab = selected;
+                    open(activity, index, index > selected, index != selected);
+                });
             });
         }
         glassBar.setOnSwipeListener(direction -> {
-            lastTab = selected;
-            if (direction < 0) {
-                next(activity, selected);
-            } else {
-                prev(activity, selected);
+            int target = selected + (direction < 0 ? 1 : -1);
+            if (target < 0 || target > TAB_SETTINGS) {
+                return;
             }
+            glassBar.animateTo(target, () -> {
+                lastTab = selected;
+                open(activity, target, direction < 0, true);
+            });
         });
     }
 

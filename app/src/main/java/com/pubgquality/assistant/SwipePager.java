@@ -57,7 +57,8 @@ public final class SwipePager {
             return;
         }
         content.setTranslationX(offset);
-        content.post(() -> content.animate().translationX(0f).setDuration(180).start());
+        content.postDelayed(() -> content.animate().translationX(0f).setDuration(200)
+            .setInterpolator(new android.view.animation.DecelerateInterpolator(1.6f)).start(), 50);
     }
 
     public static void install(Activity activity, int currentTab) {
