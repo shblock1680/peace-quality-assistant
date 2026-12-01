@@ -32,6 +32,9 @@ import android.widget.TextView;
 public class GlassBar extends LinearLayout {
 
     private final Paint bodyPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint glowPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint rimPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint sheenPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint borderPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint highlightPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint shadowPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -384,31 +387,37 @@ public class GlassBar extends LinearLayout {
 
     private void buildShaders() {
         float radius = dp(28);
-        int top = night ? 0x0CFFFFFF : 0x1AFFFFFF;
-        int bottom = night ? 0x06FFFFFF : 0x0CFFFFFF;
-        bodyPaint.setShader(new LinearGradient(0, rect.top, 0, rect.bottom,
-            new int[]{top, bottom}, new float[]{0f, 1f}, Shader.TileMode.CLAMP));
+        // 与 GlassCard 完全一致
+        bodyPaint.setShader(null);
+        bodyPaint.setColor(night ? 0x1FFFFFFF : 0x8CFFFFFF);
 
-        borderPaint.setStyle(Paint.Style.STROKE);
-        borderPaint.setStrokeWidth(dp(1.2f));
-        borderPaint.setShader(new LinearGradient(rect.left, rect.top, rect.right, rect.bottom,
-            new int[]{night ? 0x88FFFFFF : 0xE6FFFFFF, night ? 0x22FFFFFF : 0x66FFFFFF},
+        sheenPaint.setShader(new LinearGradient(rect.left, rect.top, rect.right, rect.bottom,
+            new int[]{night ? 0x40FFFFFF : 0x66FFFFFF, 0x00FFFFFF, 0x00FFFFFF},
+            new float[]{0f, 0.35f, 1f}, Shader.TileMode.CLAMP));
+
+        glowPaint.setShader(new RadialGradient(
+            rect.left + rect.width() * 0.30f, rect.top,
+            Math.max(rect.width(), rect.height()) * 0.9f,
+            new int[]{night ? 0x1AFFFFFF : 0x33FFFFFF, 0x00FFFFFF},
             null, Shader.TileMode.CLAMP));
 
-        highlightPaint.setShader(new RadialGradient(
-            rect.left + rect.width() * 0.35f, rect.top + dp(2),
-            rect.width() * 0.55f,
-            new int[]{night ? 0x12FFFFFF : 0x26FFFFFF, 0x00FFFFFF},
-            null, Shader.TileMode.CLAMP));
+        innerShadowPaint.setStyle(Paint.Style.STROKE);
+        innerShadowPaint.setColor(night ? 0x22000000 : 0x14000000);
 
-        shadowPaint.setShader(null);
-        shadowPaint.setColor(0x1F000000);
+        rimPaint.setStyle(Paint.Style.STROKE);
+        rimPaint.setStrokeWidth(dp(1));
+        rimPaint.setColor(night ? 0x33FFFFFF : 0x99FFFFFF);
+
+        edgePaint.setStyle(Paint.Style.STROKE);
+        edgePaint.setStrokeWidth(dp(1));
+        edgePaint.setColor(night ? 0x22FFFFFF : 0x12FFFFFF);
 
         pillPaint.setShader(null);
         pillPaint.setColor(withAlpha(primaryColor, night ? 46 : 38));
 
         clipPath.reset();
         clipPath.addRoundRect(rect, radius, radius, Path.Direction.CW);
+        glassDirty = true;
     }
 
     /** 按纯 CSS 液态玻璃的构成叠加：内阴影、45° 高光、双层描边、内圈细线。 */
@@ -482,6 +491,7 @@ public class GlassBar extends LinearLayout {
     }
 
     /** 把玻璃层（折射/高光/描边）预渲染到位图，滑动时只贴图。 */
+    /** 与 GlassCard 完全一致：柔光 + 半透明白底 + 45° 高光 + 内阴影 + 白色细边 + 外描边。 */
     private void renderGlassCache() {
         int w = getWidth();
         int h = getHeight();
@@ -496,26 +506,20 @@ public class GlassBar extends LinearLayout {
         }
         Canvas canvas = new Canvas(glassCache);
         float radius = dp(28);
-        canvas.drawRoundRect(rect.left, rect.top + dp(5), rect.right, rect.bottom + dp(5),
-            radius, radius, shadowPaint);
-        shadowPaint.setColor(0x26000000);
-        canvas.drawRoundRect(rect.left, rect.top + dp(2), rect.right, rect.bottom + dp(2),
-            radius, radius, shadowPaint);
-        canvas.save();
-        canvas.clipPath(clipPath);
-        boolean liquid = glassPaint.getShader() != null;
-        if (liquid) {
-            canvas.drawRoundRect(rect, radius, radius, glassPaint);
-        } else {
-            canvas.drawRoundRect(rect, radius, radius, bodyPaint);
-            canvas.drawRoundRect(rect, radius, radius, highlightPaint);
-        }
-        drawCssGlass(canvas, radius);
-        if (highlightShaderPaint.getShader() != null) {
-            canvas.drawRoundRect(rect, radius, radius, highlightShaderPaint);
-        }
-        canvas.restore();
-        canvas.drawRoundRect(rect, radius, radius, borderPaint);
+        canvas.drawRoundRect(rect, radius, radius, glowPaint);
+        canvas.drawRoundRect(rect, radius, radius, bodyPaint);
+        canvas.drawRoundRect(rect, radius, radius, sheenPaint);
+        RectF inset = new RectF(rect);
+        inset.inset(dp(1), dp(1));
+        innerShadowPaint.setStrokeWidth(dp(2));
+        innerShadowPaint.setColor(night ? 0x22000000 : 0x14000000);
+        canvas.drawRoundRect(inset, radius - dp(1), radius - dp(1), innerShadowPaint);
+        inset.inset(dp(3), dp(3));
+        innerShadowPaint.setStrokeWidth(dp(6));
+        innerShadowPaint.setColor(night ? 0x1A000000 : 0x0F000000);
+        canvas.drawRoundRect(inset, radius - dp(4), radius - dp(4), innerShadowPaint);
+        canvas.drawRoundRect(rect, radius, radius, rimPaint);
+        canvas.drawRoundRect(rect, radius, radius, edgePaint);
         glassDirty = false;
     }
 
