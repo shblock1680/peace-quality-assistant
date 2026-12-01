@@ -23,6 +23,7 @@ public final class ThemeUtil {
     public static final String KEY_SUB = "sub_url";
     public static final String KEY_NODES = "sub_nodes";
     public static final String KEY_NODE = "active_node";
+    public static final String KEY_SUB_RAW = "sub_raw";
     public static final String KEY_MODE = "appearance_mode";
     public static final String KEY_CARD_OPACITY = "card_opacity";
 
@@ -190,6 +191,14 @@ public final class ThemeUtil {
 
     public static void setSubUrl(Context context, String url) {
         prefs(context).edit().putString(KEY_SUB, url == null ? "" : url.trim()).apply();
+    }
+
+    public static String subRaw(Context context) {
+        return prefs(context).getString(KEY_SUB_RAW, "");
+    }
+
+    public static void setSubRaw(Context context, String raw) {
+        prefs(context).edit().putString(KEY_SUB_RAW, raw == null ? "" : raw).apply();
     }
 
     public static String nodes(Context context) {

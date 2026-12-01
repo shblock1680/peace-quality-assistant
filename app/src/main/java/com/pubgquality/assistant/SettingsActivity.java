@@ -136,6 +136,7 @@ public class SettingsActivity extends AppCompatActivity {
                             sb.append(node.serialize());
                         }
                         ThemeUtil.setNodes(this, sb.toString());
+                        ThemeUtil.setSubRaw(this, text);
                         runOnUiThread(() -> {
                             subStatus.setText("当前：已导入 " + nodes.size() + " 个节点");
                             toast("订阅解析完成：" + nodes.size() + " 个节点");
@@ -146,10 +147,27 @@ public class SettingsActivity extends AppCompatActivity {
                 }, "sub-fetch").start();
             });
             findViewById(R.id.btnPickNode).setOnClickListener(v -> showNodeDialog());
-            findViewById(R.id.btnDisableProxy).setOnClickListener(v -> {
-                ThemeUtil.setActiveNode(this, "");
-                nodeStatus.setText("当前节点：未选择（直连）");
-                toast("已切换直连");
+            android.widget.TextView vpnStatus = findViewById(R.id.vpnStatus);
+            vpnStatus.setText("VPN：" + (MihomoCore.running() ? "运行中" : "未运行"));
+            findViewById(R.id.btnVpnOn).setOnClickListener(v -> {
+                if (ThemeUtil.subRaw(this).trim().isEmpty()) {
+                    toast("请先拉取订阅，再开启 VPN");
+                    return;
+                }
+                android.content.Intent prepare = android.net.VpnService.prepare(this);
+                if (prepare != null) {
+                    pendingVpn = true;
+                    startActivity(prepare);
+                } else {
+                    startVpn();
+                }
+            });
+            findViewById(R.id.btnVpnOff).setOnClickListener(v -> {
+                android.content.Intent stop = new android.content.Intent(this, MihomoVpnService.class);
+                stop.setAction(MihomoVpnService.ACTION_STOP);
+                startService(stop);
+                vpnStatus.setText("VPN：未运行");
+                toast("已关闭 VPN 代理");
             });            findViewById(R.id.btnNotifyPermission).setOnClickListener(v -> {
                 if (DownloadNotifier.hasPermission(this)) {
                     toast("通知权限已开启");
@@ -371,6 +389,24 @@ public class SettingsActivity extends AppCompatActivity {
         recreate();
         startActivity(new Intent(this, MainActivity.class)
             .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP));
+    }
+
+    private boolean pendingVpn;
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        if (pendingVpn && android.net.VpnService.prepare(this) == null) {
+            startVpn();
+        }
+    }
+
+    private void startVpn() {
+        pendingVpn = false;
+        android.content.Intent intent = new android.content.Intent(this, MihomoVpnService.class);
+        intent.setAction(MihomoVpnService.ACTION_START);
+        androidx.core.content.ContextCompat.startForegroundService(this, intent);
+        toast("正在启动 mihomo…");
     }
 
     private String describeProxy() {

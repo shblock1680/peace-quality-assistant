@@ -537,3 +537,11 @@
 - 「选择节点」弹出节点列表（名称 / 类型 / 服务器），选中后写入本地并用于应用内请求
 - 「关闭代理（直连）」一键恢复
 - 说明：当前只有 `http` / `socks5` 类型节点可以直接转发；`vmess` / `ss` / `trojan` / `hysteria` 等需要内置代理内核（mihomo / sing-box）与 VpnService，暂未实现
+
+## v10.2 — 内置 mihomo 内核（实验）
+
+- 内置 mihomo v1.19.34（arm64-v8a / armeabi-v7a / x86_64，assets 内 gzip 压缩，首次运行解压到 files/mihomo）
+- 新增 `MihomoVpnService`：VpnService 建 TUN（172.19.0.1/30、路由 0.0.0.0/0、DNS 1.1.1.1），把 fd 交给 mihomo 的 `tun.file-descriptor`
+- `MihomoCore`：自动生成配置（mixed-port 7890、外部控制器 9090、订阅原文 + 重建 proxy-groups + MATCH,SELECT），选中节点排到组首
+- 设置页「代理订阅」卡片新增「开启 VPN 代理 / 关闭」按钮与运行状态
+- 已知：APK 约 84MB；内核为 GPL-3.0，后续需在关于页注明来源与许可

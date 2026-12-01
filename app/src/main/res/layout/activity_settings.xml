@@ -242,12 +242,35 @@
                     android:text="当前节点：未选择（直连）"
                     android:textAppearance="@style/MetaText" />
 
-                <com.pubgquality.assistant.GlassButton
-                    android:id="@+id/btnDisableProxy"
+                <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="10dp"
-                    android:text="关闭代理（直连）" />
+                    android:orientation="horizontal">
+
+                    <com.pubgquality.assistant.GlassButton
+                        android:id="@+id/btnVpnOn"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:text="开启 VPN 代理" />
+
+                    <com.pubgquality.assistant.GlassButton
+                        android:id="@+id/btnVpnOff"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="8dp"
+                        android:layout_weight="1"
+                        android:text="关闭" />
+                </LinearLayout>
+
+                <TextView
+                    android:id="@+id/vpnStatus"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:text="VPN：未运行"
+                    android:textAppearance="@style/MetaText" />
             </LinearLayout>
         </com.pubgquality.assistant.GlassCard>
 
