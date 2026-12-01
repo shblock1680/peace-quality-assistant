@@ -206,7 +206,7 @@ public class MainActivity extends AppCompatActivity {
         scrim.setBackgroundColor(night ? 0xB0000000 : 0xB0FFFFFF);
         if (has) {
             try {
-                Bitmap bitmap = ThemeUtil.decodeWallpaper(this, 1600);
+                Bitmap bitmap = ThemeUtil.cachedWallpaper(this, 1080);
                 if (bitmap != null) {
                     image.setImageBitmap(bitmap);
                 }

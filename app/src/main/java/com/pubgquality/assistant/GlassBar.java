@@ -59,6 +59,9 @@ public class GlassBar extends LinearLayout {
     private BitmapShader bitmapShader;
     private final int[] location = new int[2];
     private final Runnable captureTask = this::captureBackdrop;
+    private long lastCaptureAt;
+    private android.graphics.Bitmap glassCache;
+    private boolean glassDirty = true;
 
     public GlassBar(Context context) {
         this(context, null);
@@ -103,16 +106,24 @@ public class GlassBar extends LinearLayout {
     }
 
     private void scheduleCapture() {
+        if (true) {
+            return;
+        }
         removeCallbacks(captureTask);
-        postDelayed(captureTask, 90);
+        postDelayed(captureTask, 600);
     }
 
     private void captureBackdrop() {
+        long now = System.currentTimeMillis();
+        if (now - lastCaptureAt < 1000) {
+            return;
+        }
+        lastCaptureAt = now;
         View source = backdropSource;
         if (source == null || getWidth() <= 0 || getHeight() <= 0) {
             return;
         }
-        final int scale = 3;
+        final int scale = 6;
         final int bw = Math.max(8, getWidth() / scale);
         final int bh = Math.max(8, getHeight() / scale);
         try {
@@ -126,12 +137,18 @@ public class GlassBar extends LinearLayout {
             canvas.translate(-location[0], -location[1]);
             source.draw(canvas);
             buildGlassShader();
+            glassDirty = true;
             invalidate();
         } catch (Throwable ignored) {
         }
     }
 
     private void buildGlassShader() {
+        // 软件位图缓存不支持 RuntimeShader；为流畅性改用分层玻璃（见 drawCssGlass）
+        glassPaint.setShader(null);
+        if (true) {
+            return;
+        }
         if (backdrop == null || Build.VERSION.SDK_INT < 33 || getWidth() == 0) {
             return;
         }
@@ -263,6 +280,7 @@ public class GlassBar extends LinearLayout {
         float inset = dp(1.2f);
         rect.set(inset, inset, w - inset, h - inset);
         buildShaders();
+        glassDirty = true;
         scheduleCapture();
     }
 
@@ -330,6 +348,10 @@ public class GlassBar extends LinearLayout {
 
     /** 用库里的角度高光着色器，替代单纯的 45° 渐变条。 */
     private void buildHighlightShader() {
+        highlightShaderPaint.setShader(null);
+        if (true) {
+            return;
+        }
         if (Build.VERSION.SDK_INT < 33) {
             return;
         }
@@ -361,15 +383,26 @@ public class GlassBar extends LinearLayout {
         return (color & 0x00FFFFFF) | (alpha << 24);
     }
 
-    @Override
-    protected void onDraw(Canvas canvas) {
+    /** 把玻璃层（折射/高光/描边）预渲染到位图，滑动时只贴图。 */
+    private void renderGlassCache() {
+        int w = getWidth();
+        int h = getHeight();
+        if (w <= 0 || h <= 0) {
+            return;
+        }
+        if (glassCache == null || glassCache.getWidth() != w || glassCache.getHeight() != h) {
+            if (glassCache != null) {
+                glassCache.recycle();
+            }
+            glassCache = android.graphics.Bitmap.createBitmap(w, h, android.graphics.Bitmap.Config.ARGB_8888);
+        }
+        Canvas canvas = new Canvas(glassCache);
         float radius = dp(28);
         canvas.drawRoundRect(rect.left, rect.top + dp(5), rect.right, rect.bottom + dp(5),
             radius, radius, shadowPaint);
         shadowPaint.setColor(0x26000000);
         canvas.drawRoundRect(rect.left, rect.top + dp(2), rect.right, rect.bottom + dp(2),
             radius, radius, shadowPaint);
-
         canvas.save();
         canvas.clipPath(clipPath);
         boolean liquid = glassPaint.getShader() != null;
@@ -383,7 +416,20 @@ public class GlassBar extends LinearLayout {
         if (highlightShaderPaint.getShader() != null) {
             canvas.drawRoundRect(rect, radius, radius, highlightShaderPaint);
         }
+        canvas.restore();
+        canvas.drawRoundRect(rect, radius, radius, borderPaint);
+        glassDirty = false;
+    }
 
+    @Override
+    protected void onDraw(Canvas canvas) {
+        if (glassDirty || glassCache == null || glassCache.isRecycled()) {
+            renderGlassCache();
+        }
+        if (glassCache != null && !glassCache.isRecycled()) {
+            canvas.drawBitmap(glassCache, 0, 0, null);
+        }
+        float radius = dp(28);
         if (selectedIndex >= 0 && selectedIndex < getChildCount()) {
             View item = getChildAt(selectedIndex);
             if (item.getWidth() > 0) {
@@ -398,9 +444,6 @@ public class GlassBar extends LinearLayout {
                 canvas.drawRoundRect(pill, dp(18), dp(18), pillPaint);
             }
         }
-        canvas.restore();
-
-        canvas.drawRoundRect(rect, radius, radius, borderPaint);
         super.onDraw(canvas);
     }
 }

@@ -122,6 +122,26 @@ public final class ThemeUtil {
     }
 
     /** 按需降采样解码壁纸，避免 4K 图把内存撑爆。 */
+    private static Bitmap wallpaperCache;
+    private static long wallpaperCacheAt;
+
+    /** 带缓存的壁纸解码：尺寸或修改时间不变就复用，避免每次 onResume 重新解码。 */
+    public static Bitmap cachedWallpaper(Context context, int maxSide) {
+        File file = wallpaperFile(context);
+        if (!file.exists()) {
+            return null;
+        }
+        long stamp = file.lastModified() ^ (long) maxSide << 20;
+        if (wallpaperCache != null && !wallpaperCache.isRecycled() && wallpaperCacheAt == stamp) {
+            return wallpaperCache;
+        }
+        Bitmap bitmap = decodeWallpaper(context, maxSide);
+        if (bitmap != null) {
+            wallpaperCache = bitmap;
+            wallpaperCacheAt = stamp;
+        }
+        return bitmap;
+    }
     public static Bitmap decodeWallpaper(Context context, int maxSide) {
         String path = wallpaperFile(context).getAbsolutePath();
         BitmapFactory.Options bounds = new BitmapFactory.Options();

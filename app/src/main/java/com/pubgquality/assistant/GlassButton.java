@@ -28,6 +28,7 @@ public class GlassButton extends MaterialButton {
     private final RectF rect = new RectF();
     private boolean night;
     private ObjectAnimator animator;
+    private android.graphics.Bitmap cache;
 
     public GlassButton(Context context) {
         this(context, null);
@@ -81,23 +82,39 @@ public class GlassButton extends MaterialButton {
             new int[]{night ? 0x33FFFFFF : 0x80FFFFFF, 0x00FFFFFF, 0x00FFFFFF},
             new float[]{0f, 0.4f, 1f}, Shader.TileMode.CLAMP));
         corner = r;
+        renderCache(w, h);
     }
 
     private float corner;
 
-    @Override
-    protected void onDraw(Canvas canvas) {
-        float r = Math.min(getHeight(), getWidth()) / 2f;
-        canvas.drawRoundRect(rect, r, r, base);
-        canvas.drawRoundRect(rect, r, r, sheen);
-        canvas.drawRoundRect(rect, r, r, rim);
+    private void renderCache(int w, int h) {
+        if (w <= 0 || h <= 0) {
+            return;
+        }
+        if (cache != null) {
+            cache.recycle();
+        }
+        cache = android.graphics.Bitmap.createBitmap(w, h, android.graphics.Bitmap.Config.ARGB_8888);
+        Canvas c = new Canvas(cache);
+        float r = Math.min(h, w) / 2f;
+        c.drawRoundRect(rect, r, r, base);
+        c.drawRoundRect(rect, r, r, sheen);
+        c.drawRoundRect(rect, r, r, rim);
         RectF inset = new RectF(rect);
         inset.inset(dp(1), dp(1));
-        canvas.drawRoundRect(inset, r - dp(1), r - dp(1), inner);
-        canvas.drawRoundRect(rect, r, r, edge);
-        super.onDraw(canvas);
+        c.drawRoundRect(inset, r - dp(1), r - dp(1), inner);
+        c.drawRoundRect(rect, r, r, edge);
     }
 
+    @Override
+    protected void onDraw(Canvas canvas) {
+        if (cache != null && !cache.isRecycled()) {
+            canvas.drawBitmap(cache, 0, 0, null);
+        } else {
+            renderCache(getWidth(), getHeight());
+        }
+        super.onDraw(canvas);
+    }
     @Override
     public boolean onTouchEvent(MotionEvent event) {
         switch (event.getActionMasked()) {

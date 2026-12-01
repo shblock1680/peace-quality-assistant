@@ -28,6 +28,7 @@ public class GlassCard extends FrameLayout {
     private final Path path = new Path();
     private boolean night;
     private float corner;
+    private android.graphics.Bitmap cache;
 
     public GlassCard(Context context) {
         this(context, null);
@@ -74,28 +75,40 @@ public class GlassCard extends FrameLayout {
             new float[]{0f, 0.35f, 1f}, Shader.TileMode.CLAMP));
         glow.setShader(new RadialGradient(w * 0.3f, 0f, Math.max(w, h) * 0.9f,
             new int[]{night ? 0x1AFFFFFF : 0x33FFFFFF, 0x00FFFFFF}, null, Shader.TileMode.CLAMP));
+        renderCache(w, h);
+    }
+
+    /** 把玻璃层预渲染到位图，滚动时只贴图，避免每帧重画多层。 */
+    private void renderCache(int w, int h) {
+        if (w <= 0 || h <= 0) {
+            return;
+        }
+        if (cache != null) {
+            cache.recycle();
+        }
+        cache = android.graphics.Bitmap.createBitmap(w, h, android.graphics.Bitmap.Config.ARGB_8888);
+        Canvas c = new Canvas(cache);
+        c.drawRoundRect(rect, corner, corner, glow);
+        c.drawRoundRect(rect, corner, corner, base);
+        c.drawRoundRect(rect, corner, corner, sheen);
+        RectF inset = new RectF(rect);
+        inset.inset(dp(1), dp(1));
+        c.drawRoundRect(inset, corner - dp(1), corner - dp(1), inner);
+        inset.inset(dp(3), dp(3));
+        inner.setStrokeWidth(dp(6));
+        inner.setColor(night ? 0x1A000000 : 0x0F000000);
+        c.drawRoundRect(inset, corner - dp(4), corner - dp(4), inner);
+        c.drawRoundRect(rect, corner, corner, rim);
+        c.drawRoundRect(rect, corner, corner, border);
     }
 
     @Override
     protected void onDraw(Canvas canvas) {
-        // 外发光（上缘）
-        canvas.drawRoundRect(rect, corner, corner, glow);
-        // 玻璃底
-        canvas.drawRoundRect(rect, corner, corner, base);
-        // 45° 高光
-        canvas.drawRoundRect(rect, corner, corner, sheen);
-        // 内阴影：两条内缩描边近似 blur
-        RectF inset = new RectF(rect);
-        inset.inset(dp(1), dp(1));
-        canvas.drawRoundRect(inset, corner - dp(1), corner - dp(1), inner);
-        inset.inset(dp(3), dp(3));
-        inner.setStrokeWidth(dp(6));
-        inner.setColor(night ? 0x1A000000 : 0x0F000000);
-        canvas.drawRoundRect(inset, corner - dp(4), corner - dp(4), inner);
-        // 白色细边
-        canvas.drawRoundRect(rect, corner, corner, rim);
-        // 外描边
-        canvas.drawRoundRect(rect, corner, corner, border);
+        if (cache != null && !cache.isRecycled()) {
+            canvas.drawBitmap(cache, 0, 0, null);
+        } else {
+            renderCache(getWidth(), getHeight());
+        }
         super.onDraw(canvas);
     }
 }
