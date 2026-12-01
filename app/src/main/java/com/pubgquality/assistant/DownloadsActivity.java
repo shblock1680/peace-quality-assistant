@@ -55,6 +55,7 @@ public class DownloadsActivity extends AppCompatActivity {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_downloads);
 
+        GlassNav.attach(this, GlassNav.TAB_BROWSER);
         taskList = findViewById(R.id.taskList);
         downloadDir = findViewById(R.id.downloadDir);
         TaskRepo.init(this);

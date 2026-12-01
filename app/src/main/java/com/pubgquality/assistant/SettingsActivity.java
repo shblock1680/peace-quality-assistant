@@ -62,6 +62,7 @@ public class SettingsActivity extends AppCompatActivity {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_settings);
 
+        GlassNav.attach(this, GlassNav.TAB_SETTINGS);
         accentChips = findViewById(R.id.accentChips);
         wallpaperPreview = findViewById(R.id.wallpaperPreview);
         wallpaperStatus = findViewById(R.id.wallpaperStatus);

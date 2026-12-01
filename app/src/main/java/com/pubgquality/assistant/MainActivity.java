@@ -114,9 +114,6 @@ public class MainActivity extends AppCompatActivity {
     private MaterialButton btnLaunchGame;
     private MaterialButton btnTutorial;
     private volatile boolean rootAvailable;
-    private MaterialButton btnSettings;
-    private MaterialButton btnChat;
-    private MaterialButton btnBrowser;
     private int appliedTheme;
     private NestedScrollView scrollView;
     private View tourOverlay;
@@ -162,9 +159,7 @@ public class MainActivity extends AppCompatActivity {
         btnEdit = findViewById(R.id.btnEdit);
         btnLaunchGame = findViewById(R.id.btnLaunchGame);
         btnTutorial = findViewById(R.id.btnTutorial);
-        btnSettings = findViewById(R.id.btnSettings);
-        btnChat = findViewById(R.id.btnChat);
-        btnBrowser = findViewById(R.id.btnBrowser);
+        GlassNav.attach(this, GlassNav.TAB_HOME);
 
         btnPermission.setOnClickListener(v -> requestPermission());
         btnApplyUnlock.setOnClickListener(v -> applyUnlock());
@@ -172,9 +167,6 @@ public class MainActivity extends AppCompatActivity {
         btnEdit.setOnClickListener(v -> openEditor());
         btnLaunchGame.setOnClickListener(v -> launchGame());
         btnTutorial.setOnClickListener(v -> startActivity(new Intent(this, TutorialActivity.class)));
-        btnSettings.setOnClickListener(v -> startActivity(new Intent(this, SettingsActivity.class)));
-        btnChat.setOnClickListener(v -> openChat());
-        btnBrowser.setOnClickListener(v -> startActivity(new Intent(this, BrowserActivity.class)));
 
         // 先有视图再注册监听：Shizuku 的 sticky 回调会同步触发。
         Shizuku.addRequestPermissionResultListener(permissionListener);
@@ -185,6 +177,10 @@ public class MainActivity extends AppCompatActivity {
         applyWallpaper();
         showLastCrash();
         refreshStatus();
+        io.execute(() -> {
+            rootAvailable = RootShell.hasRoot();
+            main.post(this::refreshStatus);
+        });
         maybeShowTour();
     }
 
@@ -277,15 +273,15 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private static final TourStep[] TOUR_STEPS = {
-        new TourStep(R.id.btnChat, "AI 助手",
+        new TourStep(R.id.tabAi, "AI 助手",
             "左上角这个「AI」是对话入口：配好 API Key 后点它就能聊天，还能切纯聊天 / Agent。"),
-        new TourStep(R.id.btnBrowser, "内置浏览器",
+        new TourStep(R.id.tabBrowser, "内置浏览器",
             "AI 下面的「浏览器」：首页是搜索框，能搜网页，也能下载文件并管理下载任务。"),
         new TourStep(R.id.cardGame, "目标游戏",
             "自动识别你装的和平精英 / PUBGM 各服，点「启动游戏」可以直接启动。"),
         new TourStep(R.id.btnApplyUnlock, "一键提升画面",
             "把实测有效的画质 / 帧率配置写进游戏。写之前请先完全退出游戏。"),
-        new TourStep(R.id.btnSettings, "设置",
+        new TourStep(R.id.tabSettings, "设置",
             "右上角「设置」里有主题色、壁纸、深浅模式、AI 接口配置和下载管理入口。"),
     };
 
@@ -404,6 +400,12 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void refreshStatus() {
+        if (rootAvailable) {
+            statusText.setText("已获得 root 权限 · 可直接注入（Shizuku 可选）");
+            btnPermission.setVisibility(View.GONE);
+            detectGames();
+            return;
+        }
         if (!shizukuAlive()) {
             statusText.setText("Shizuku 未连接。请先安装并启动 Shizuku（Android 11+ 可用无线调试启动）。");
             btnPermission.setVisibility(View.VISIBLE);

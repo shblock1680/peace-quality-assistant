@@ -48,6 +48,7 @@ public class BrowserActivity extends AppCompatActivity {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_browser);
 
+        GlassNav.attach(this, GlassNav.TAB_BROWSER);
         webView = findViewById(R.id.webView);
         searchInput = findViewById(R.id.searchInput);
         progress = findViewById(R.id.progress);

@@ -66,6 +66,7 @@ public class ChatActivity extends AppCompatActivity {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_chat);
 
+        GlassNav.attach(this, GlassNav.TAB_AI);
         messages = findViewById(R.id.messages);
         chatScroll = findViewById(R.id.chatScroll);
         input = findViewById(R.id.input);

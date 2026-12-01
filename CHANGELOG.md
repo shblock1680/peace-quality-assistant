@@ -220,3 +220,20 @@
 
 - 通过 Shizuku 向游戏 `Saved/Config/Android` 写入 `EnjoyCJZC.ini`
 - 一键提升画面、删除注入、自定义编辑、运行日志
+
+## v5.4 — 底栏全局化
+
+- 液态玻璃底栏改为所有页面常驻（首页 / 浏览器 / AI / 设置 四个 tab）
+- 移除主界面左上角「AI」「浏览器」与右上角「设置」按钮，统一从底栏进入
+- 新手引导第 1、2、5 步的锚点改为底栏 tab
+
+## v5.3 — root 通道
+
+- 新增 root 桥机制：支持无 su 管理器但能拿到 root shell 的环境（userdev 模拟器 adb root）
+- RootShell 降级顺序：`su -c` → root 桥 → Shizuku
+- 主界面有 root 时显示「已获得 root 权限 · 可直接注入」
+
+## v5.2 — 液态玻璃底栏
+
+- 自绘 GlassBar：半透明玻璃渐变 + 左上柔光 + 1.2dp 渐变描边 + 投影 + 选中胶囊
+- 底部 4 个入口：首页 / 浏览器 / AI / 设置，跟随 Material You 主题色
