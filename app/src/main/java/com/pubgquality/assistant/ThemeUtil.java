@@ -19,6 +19,7 @@ public final class ThemeUtil {
     public static final String KEY_REFRACTION_ALL = "refraction_all";
     public static final String KEY_DISCLAIMER = "disclaimer_accepted";
     public static final String KEY_LAST_TAG = "last_seen_tag";
+    public static final String KEY_PROXY = "http_proxy";
     public static final String KEY_MODE = "appearance_mode";
     public static final String KEY_CARD_OPACITY = "card_opacity";
 
@@ -166,6 +167,26 @@ public final class ThemeUtil {
 
     public static void setLastSeenTag(Context context, String tag) {
         prefs(context).edit().putString(KEY_LAST_TAG, tag).apply();
+    }
+
+    /** 应用内 HTTP 代理，如 10.0.2.2:7897；空表示直连。 */
+    private static Context appContext;
+
+    public static void init(Context context) {
+        appContext = context.getApplicationContext();
+    }
+
+    public static String proxy() {
+        Context ctx = appContext;
+        return ctx == null ? "" : prefs(ctx).getString(KEY_PROXY, "");
+    }
+
+    public static String proxy(Context context) {
+        return prefs(context).getString(KEY_PROXY, "");
+    }
+
+    public static void setProxy(Context context, String value) {
+        prefs(context).edit().putString(KEY_PROXY, value == null ? "" : value.trim()).apply();
     }
 
     public static File wallpaperFile(Context context) {

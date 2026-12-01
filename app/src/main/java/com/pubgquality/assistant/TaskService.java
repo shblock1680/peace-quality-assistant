@@ -345,7 +345,7 @@ public class TaskService extends Service {
         }
     }
     private HttpURLConnection open(String url, long offset) throws Exception {
-        HttpURLConnection conn = (HttpURLConnection) new URL(url).openConnection();
+        HttpURLConnection conn = (HttpURLConnection) ProxyUtil.open(new URL(url));
         conn.setConnectTimeout(20000);
         conn.setReadTimeout(30000);
         conn.setRequestProperty("User-Agent", UA);

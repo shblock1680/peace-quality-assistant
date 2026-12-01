@@ -28,7 +28,7 @@ public final class UpdateChecker {
         Context app = context.getApplicationContext();
         new Thread(() -> {
             try {
-                HttpURLConnection conn = (HttpURLConnection) new URL(API).openConnection();
+                HttpURLConnection conn = (HttpURLConnection) ProxyUtil.open(new URL(API));
                 conn.setConnectTimeout(8000);
                 conn.setReadTimeout(8000);
                 conn.setRequestProperty("Accept", "application/vnd.github+json");

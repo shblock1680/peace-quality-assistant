@@ -175,6 +175,67 @@
             </LinearLayout>
         </com.pubgquality.assistant.GlassCard>
 
+        <!-- 网络代理 -->
+        <com.pubgquality.assistant.GlassCard
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:padding="16dp">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="网络代理"
+                    android:textAppearance="@style/CardTitle" />
+
+                <TextView
+                    android:id="@+id/proxyStatus"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:text="当前：未设置（直连）"
+                    android:textAppearance="@style/MetaText" />
+
+                <EditText
+                    android:id="@+id/editProxy"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp"
+                    android:hint="例如 10.0.2.2:7897 或 127.0.0.1:7897"
+                    android:inputType="textUri"
+                    android:textColor="?attr/colorOnSurface"
+                    android:textColorHint="?attr/colorOutline"
+                    android:textSize="13sp" />
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp"
+                    android:orientation="horizontal">
+
+                    <com.pubgquality.assistant.GlassButton
+                        android:id="@+id/btnSaveProxy"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:text="保存代理" />
+
+                    <com.pubgquality.assistant.GlassButton
+                        android:id="@+id/btnClearProxy"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="8dp"
+                        android:layout_weight="1"
+                        android:text="清除" />
+                </LinearLayout>
+            </LinearLayout>
+        </com.pubgquality.assistant.GlassCard>
+
         <!-- 壁纸 -->
         <com.pubgquality.assistant.GlassCard
             android:layout_width="match_parent"

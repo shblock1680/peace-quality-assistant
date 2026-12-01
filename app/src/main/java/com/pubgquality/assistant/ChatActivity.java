@@ -438,7 +438,7 @@ public class ChatActivity extends AppCompatActivity {
             body.put("tools", buildTools());
         }
 
-        HttpURLConnection conn = (HttpURLConnection) new URL(AiPrefs.url(this)).openConnection();
+        HttpURLConnection conn = (HttpURLConnection) ProxyUtil.open(new URL(AiPrefs.url(this)));
         conn.setRequestMethod("POST");
         conn.setConnectTimeout(20000);
         conn.setReadTimeout(90000);

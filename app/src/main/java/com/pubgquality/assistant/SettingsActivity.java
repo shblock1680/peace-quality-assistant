@@ -110,6 +110,28 @@ public class SettingsActivity extends AppCompatActivity {
                 startActivity(new Intent(this, MainActivity.class)
                     .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP));
             });
+            android.widget.EditText editProxy = findViewById(R.id.editProxy);
+            android.widget.TextView proxyStatus = findViewById(R.id.proxyStatus);
+            editProxy.setText(ThemeUtil.proxy(this));
+            proxyStatus.setText("当前：" + ProxyUtil.display());
+            findViewById(R.id.btnSaveProxy).setOnClickListener(v -> {
+                String value = editProxy.getText().toString().trim()
+                    .replace("。", ".").replace("．", ".").replace("：", ":")
+                    .replace(" ", "");
+                if (!value.isEmpty() && !value.contains(":")) {
+                    toast("格式应为 host:port，例如 10.0.2.2:7897");
+                    return;
+                }
+                ThemeUtil.setProxy(this, value);
+                proxyStatus.setText("当前：" + ProxyUtil.display());
+                toast(value.isEmpty() ? "已清除代理" : "代理已保存");
+            });
+            findViewById(R.id.btnClearProxy).setOnClickListener(v -> {
+                ThemeUtil.setProxy(this, "");
+                editProxy.setText("");
+                proxyStatus.setText("当前：" + ProxyUtil.display());
+                toast("已清除代理");
+            });
             findViewById(R.id.btnNotifyPermission).setOnClickListener(v -> {
                 if (DownloadNotifier.hasPermission(this)) {
                     toast("通知权限已开启");

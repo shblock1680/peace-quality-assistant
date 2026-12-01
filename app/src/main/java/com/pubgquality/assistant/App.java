@@ -14,6 +14,7 @@ public class App extends Application {
 
     @Override
     public void onCreate() {
+        ThemeUtil.init(this);
         super.onCreate();
         RootShell.init(this);
         final Thread.UncaughtExceptionHandler previous = Thread.getDefaultUncaughtExceptionHandler();

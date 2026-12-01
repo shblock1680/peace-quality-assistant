@@ -37,7 +37,7 @@ public final class AiApi {
     }
 
     public static List<String> fetchModels(String url, String apiKey) throws Exception {
-        HttpURLConnection conn = (HttpURLConnection) new URL(modelsUrl(url)).openConnection();
+        HttpURLConnection conn = (HttpURLConnection) ProxyUtil.open(new URL(modelsUrl(url)));
         conn.setRequestMethod("GET");
         conn.setConnectTimeout(20000);
         conn.setReadTimeout(30000);
