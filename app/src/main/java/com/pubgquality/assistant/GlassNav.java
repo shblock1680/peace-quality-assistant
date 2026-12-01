@@ -53,16 +53,30 @@ public final class GlassNav {
         return Math.round(value * activity.getResources().getDisplayMetrics().density);
     }
 
+    /** 下一 tab（左右滑动用）。 */
+    public static void next(Activity activity, int current) {
+        open(activity, (current + 1) % 4, true);
+    }
+
+    /** 上一 tab（左右滑动用）。 */
+    public static void prev(Activity activity, int current) {
+        open(activity, (current + 3) % 4, false);
+    }
+
     private static void open(Activity activity, int index) {
+        open(activity, index, true);
+    }
+
+    private static void open(Activity activity, int index, boolean forward) {
         switch (index) {
             case TAB_BROWSER:
-                go(activity, BrowserActivity.class);
+                go(activity, BrowserActivity.class, forward);
                 break;
             case TAB_AI:
-                go(activity, ChatActivity.class);
+                go(activity, ChatActivity.class, forward);
                 break;
             case TAB_SETTINGS:
-                go(activity, SettingsActivity.class);
+                go(activity, SettingsActivity.class, forward);
                 break;
             case TAB_HOME:
             default:
@@ -71,13 +85,16 @@ public final class GlassNav {
         }
     }
 
-    private static void go(Activity activity, Class<?> target) {
+    private static void go(Activity activity, Class<?> target, boolean forward) {
         if (activity.getClass() == target) {
             return;
         }
         Intent intent = new Intent(activity, target);
         intent.addFlags(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT);
         activity.startActivity(intent);
+        activity.overridePendingTransition(
+            forward ? R.anim.slide_in_right : R.anim.slide_in_left,
+            forward ? R.anim.slide_out_left : R.anim.slide_out_right);
     }
 
     private static void goHome(Activity activity) {
@@ -88,5 +105,6 @@ public final class GlassNav {
         intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
         activity.startActivity(intent);
         activity.finish();
+        activity.overridePendingTransition(R.anim.slide_in_left, R.anim.slide_out_right);
     }
 }
