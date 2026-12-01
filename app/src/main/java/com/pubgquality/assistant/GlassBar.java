@@ -187,7 +187,7 @@ public class GlassBar extends LinearLayout {
             shaderClass.getMethod("setFloatUniform", String.class, Float.TYPE, Float.TYPE)
                 .invoke(runtimeShader, "offset", 0f, 0f);
             shaderClass.getMethod("setFloatUniform", String.class, Float.TYPE, Float.TYPE, Float.TYPE, Float.TYPE)
-                .invoke(runtimeShader, "cornerRadii", dp(28), dp(28), dp(28), dp(28));
+                .invoke(runtimeShader, "cornerRadii", dp(20), dp(20), dp(20), dp(20));
             shaderClass.getMethod("setFloatUniform", String.class, Float.TYPE)
                 .invoke(runtimeShader, "refractionHeight", dp(30));
             shaderClass.getMethod("setFloatUniform", String.class, Float.TYPE)
@@ -367,7 +367,7 @@ public class GlassBar extends LinearLayout {
         if (item == null) {
             return 0f;
         }
-        return getPaddingLeft() + item.getLeft() + item.getWidth() / 2f;
+        return item.getLeft() + item.getWidth() / 2f;
     }
 
     public int getSelectedIndex() {
@@ -385,7 +385,7 @@ public class GlassBar extends LinearLayout {
     }
 
     private void buildShaders() {
-        float radius = dp(28);
+        float radius = dp(20);
         // 与 GlassCard 完全一致
         bodyPaint.setShader(null);
         bodyPaint.setColor(night ? 0x14FFFFFF : 0x59FFFFFF);
@@ -470,7 +470,7 @@ public class GlassBar extends LinearLayout {
                 .invoke(highlightShader, "size", (float) getWidth(), (float) getHeight());
             shaderClass.getMethod("setFloatUniform", String.class,
                     Float.TYPE, Float.TYPE, Float.TYPE, Float.TYPE)
-                .invoke(highlightShader, "cornerRadii", dp(28), dp(28), dp(28), dp(28));
+                .invoke(highlightShader, "cornerRadii", dp(20), dp(20), dp(20), dp(20));
             shaderClass.getMethod("setColorUniform", String.class, Integer.TYPE)
                 .invoke(highlightShader, "color", night ? 0x40FFFFFF : 0x80FFFFFF);
             shaderClass.getMethod("setFloatUniform", String.class, Float.TYPE)
@@ -503,7 +503,7 @@ public class GlassBar extends LinearLayout {
             glassCache = android.graphics.Bitmap.createBitmap(w, h, android.graphics.Bitmap.Config.ARGB_8888);
         }
         Canvas canvas = new Canvas(glassCache);
-        float radius = dp(28);
+        float radius = dp(20);
         canvas.drawRoundRect(rect, radius, radius, glowPaint);
         canvas.drawRoundRect(rect, radius, radius, bodyPaint);
         canvas.drawRoundRect(rect, radius, radius, sheenPaint);
@@ -523,7 +523,7 @@ public class GlassBar extends LinearLayout {
 
     @Override
     protected void onDraw(Canvas canvas) {
-        float radius = dp(28);
+        float radius = dp(20);
         // 外阴影
         shadowPaint.setColor(0x1F000000);
         canvas.drawRoundRect(rect.left, rect.top + dp(5), rect.right, rect.bottom + dp(5),
