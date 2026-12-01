@@ -219,9 +219,11 @@ public class MainActivity extends AppCompatActivity {
         int cardColor = Color.argb(alpha, Color.red(surface), Color.green(surface), Color.blue(surface));
         int[] ids = {R.id.cardShizuku, R.id.cardGame, R.id.cardInject, R.id.cardLog};
         for (int id : ids) {
-            MaterialCardView card = findViewById(id);
-            if (card != null) {
-                card.setCardBackgroundColor(cardColor);
+            View card = findViewById(id);
+            if (card instanceof MaterialCardView) {
+                ((MaterialCardView) card).setCardBackgroundColor(cardColor);
+            } else if (card != null) {
+                card.setAlpha(Math.max(0.3f, alpha / 255f));
             }
         }
     }

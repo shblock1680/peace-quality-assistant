@@ -27,15 +27,10 @@
             android:textAppearance="@style/MetaText" />
 
         <!-- 主题色 -->
-        <com.google.android.material.card.MaterialCardView
+        <com.pubgquality.assistant.GlassCard
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="16dp"
-            app:cardBackgroundColor="?attr/colorSurfaceContainer"
-            app:cardCornerRadius="16dp"
-            app:cardElevation="0dp"
-            app:strokeColor="?attr/colorOutlineVariant"
-                app:strokeWidth="1dp">
+            android:layout_marginTop="16dp">
 
             <LinearLayout
                 android:layout_width="match_parent"
@@ -57,18 +52,13 @@
                     app:singleLine="false"
                     app:singleSelection="true" />
             </LinearLayout>
-        </com.google.android.material.card.MaterialCardView>
+        </com.pubgquality.assistant.GlassCard>
 
         <!-- 外观 -->
-        <com.google.android.material.card.MaterialCardView
+        <com.pubgquality.assistant.GlassCard
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="12dp"
-            app:cardBackgroundColor="?attr/colorSurfaceContainer"
-            app:cardCornerRadius="16dp"
-            app:cardElevation="0dp"
-            app:strokeColor="?attr/colorOutlineVariant"
-                app:strokeWidth="1dp">
+            android:layout_marginTop="12dp">
 
             <LinearLayout
                 android:layout_width="match_parent"
@@ -97,18 +87,13 @@
                     app:singleLine="false"
                     app:singleSelection="true" />
             </LinearLayout>
-        </com.google.android.material.card.MaterialCardView>
+        </com.pubgquality.assistant.GlassCard>
 
         <!-- 壁纸 -->
-        <com.google.android.material.card.MaterialCardView
+        <com.pubgquality.assistant.GlassCard
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="12dp"
-            app:cardBackgroundColor="?attr/colorSurfaceContainer"
-            app:cardCornerRadius="16dp"
-            app:cardElevation="0dp"
-            app:strokeColor="?attr/colorOutlineVariant"
-                app:strokeWidth="1dp">
+            android:layout_marginTop="12dp">
 
             <LinearLayout
                 android:layout_width="match_parent"
@@ -208,18 +193,13 @@
                     android:text="图片会复制到应用私有目录，只在本机使用；建议选深色图，配着文字更清楚。"
                     android:textAppearance="@style/MetaText" />
             </LinearLayout>
-        </com.google.android.material.card.MaterialCardView>
+        </com.pubgquality.assistant.GlassCard>
 
         <!-- AI 助手 -->
-        <com.google.android.material.card.MaterialCardView
+        <com.pubgquality.assistant.GlassCard
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="12dp"
-            app:cardBackgroundColor="?attr/colorSurfaceContainer"
-            app:cardCornerRadius="16dp"
-            app:cardElevation="0dp"
-            app:strokeColor="?attr/colorOutlineVariant"
-                app:strokeWidth="1dp">
+            android:layout_marginTop="12dp">
 
             <LinearLayout
                 android:layout_width="match_parent"
@@ -329,17 +309,12 @@
                         app:backgroundTint="?attr/colorSurfaceVariant" />
                 </LinearLayout>
             </LinearLayout>
-        </com.google.android.material.card.MaterialCardView>
+        </com.pubgquality.assistant.GlassCard>
         <!-- 帮助 -->
-        <com.google.android.material.card.MaterialCardView
+        <com.pubgquality.assistant.GlassCard
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="12dp"
-            app:cardBackgroundColor="?attr/colorSurfaceContainer"
-            app:cardCornerRadius="16dp"
-            app:cardElevation="0dp"
-            app:strokeColor="?attr/colorOutlineVariant"
-                app:strokeWidth="1dp">
+            android:layout_marginTop="12dp">
 
             <LinearLayout
                 android:layout_width="match_parent"
@@ -389,7 +364,7 @@
                     android:text="作者：shblock1680"
                     android:textAppearance="@style/MetaText" />
 
-        </com.google.android.material.card.MaterialCardView>
+        </com.pubgquality.assistant.GlassCard>
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnDone"

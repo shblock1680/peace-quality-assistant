@@ -286,3 +286,10 @@
   在底栏上加一层角度高光（angle=-0.85rad，falloff=2.2，白色 50%）
 - 与 v6.0 的折射+色散组合，接近 Backdrop Catalog 的 Bottom tabs 效果
 - 说明：APK 里的液态玻璃是编译后的 Compose 代码，无法直接复制；可复用的是其中的 AGSL 着色器字符串（Apache-2.0）
+
+## v6.2 — 液态玻璃卡片（对照 Catalog 风格）
+
+- 新增 `GlassCard`：自绘半透明玻璃（底色 + 顶部柔光 + 45° 高光条 + 内阴影 + 白色细边 + 外描边）
+- 主界面 4 张卡片、设置页 5 张卡片全部换成玻璃卡片
+- 主界面默认背景改为柔和渐变（无壁纸时也能衬托玻璃层次）
+- 修复 `applyWallpaper` 把卡片强转 `MaterialCardView` 导致的启动崩溃

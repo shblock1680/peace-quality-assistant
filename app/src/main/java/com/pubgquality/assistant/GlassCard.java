@@ -1,0 +1,101 @@
+package com.pubgquality.assistant;
+
+import android.content.Context;
+import android.content.res.Configuration;
+import android.graphics.Canvas;
+import android.graphics.LinearGradient;
+import android.graphics.Paint;
+import android.graphics.Path;
+import android.graphics.RadialGradient;
+import android.graphics.RectF;
+import android.graphics.Shader;
+import android.util.AttributeSet;
+import android.widget.FrameLayout;
+
+/**
+ * 液态玻璃卡片：半透明底 + 左上柔光 + 45° 高光条 + 内阴影 + 细描边，
+ * 风格对齐 Kyant0/AndroidLiquidGlass 的 Catalog 组件（玻璃层为自绘）。
+ */
+public class GlassCard extends FrameLayout {
+
+    private final Paint base = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint sheen = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint rim = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint inner = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint border = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint glow = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final RectF rect = new RectF();
+    private final Path path = new Path();
+    private boolean night;
+    private float corner;
+
+    public GlassCard(Context context) {
+        this(context, null);
+    }
+
+    public GlassCard(Context context, AttributeSet attrs) {
+        super(context, attrs);
+        setWillNotDraw(false);
+        night = (getResources().getConfiguration().uiMode
+            & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
+        corner = dp(20);
+        buildPaints();
+    }
+
+    private float dp(float v) {
+        return v * getResources().getDisplayMetrics().density;
+    }
+
+    private void buildPaints() {
+        base.setColor(night ? 0x1FFFFFFF : 0x8CFFFFFF);
+        sheen.setShader(new LinearGradient(0, 0, 1, 1,
+            new int[]{night ? 0x40FFFFFF : 0x66FFFFFF, 0x00FFFFFF, 0x00FFFFFF},
+            new float[]{0f, 0.35f, 1f}, Shader.TileMode.CLAMP));
+        sheen.setAlpha(120);
+        rim.setStyle(Paint.Style.STROKE);
+        rim.setStrokeWidth(dp(1));
+        rim.setColor(night ? 0x33FFFFFF : 0x99FFFFFF);
+        inner.setStyle(Paint.Style.STROKE);
+        inner.setColor(night ? 0x22000000 : 0x14000000);
+        border.setStyle(Paint.Style.STROKE);
+        border.setStrokeWidth(dp(1));
+        border.setColor(night ? 0x22FFFFFF : 0x12FFFFFF);
+        glow.setColor(night ? 0x14000000 : 0x0D000000);
+    }
+
+    @Override
+    protected void onSizeChanged(int w, int h, int oldw, int oldh) {
+        super.onSizeChanged(w, h, oldw, oldh);
+        rect.set(0, 0, w, h);
+        path.reset();
+        path.addRoundRect(rect, corner, corner, Path.Direction.CW);
+        sheen.setShader(new LinearGradient(0, 0, w, h,
+            new int[]{night ? 0x40FFFFFF : 0x66FFFFFF, 0x00FFFFFF, 0x00FFFFFF},
+            new float[]{0f, 0.35f, 1f}, Shader.TileMode.CLAMP));
+        glow.setShader(new RadialGradient(w * 0.3f, 0f, Math.max(w, h) * 0.9f,
+            new int[]{night ? 0x1AFFFFFF : 0x33FFFFFF, 0x00FFFFFF}, null, Shader.TileMode.CLAMP));
+    }
+
+    @Override
+    protected void onDraw(Canvas canvas) {
+        // 外发光（上缘）
+        canvas.drawRoundRect(rect, corner, corner, glow);
+        // 玻璃底
+        canvas.drawRoundRect(rect, corner, corner, base);
+        // 45° 高光
+        canvas.drawRoundRect(rect, corner, corner, sheen);
+        // 内阴影：两条内缩描边近似 blur
+        RectF inset = new RectF(rect);
+        inset.inset(dp(1), dp(1));
+        canvas.drawRoundRect(inset, corner - dp(1), corner - dp(1), inner);
+        inset.inset(dp(3), dp(3));
+        inner.setStrokeWidth(dp(6));
+        inner.setColor(night ? 0x1A000000 : 0x0F000000);
+        canvas.drawRoundRect(inset, corner - dp(4), corner - dp(4), inner);
+        // 白色细边
+        canvas.drawRoundRect(rect, corner, corner, rim);
+        // 外描边
+        canvas.drawRoundRect(rect, corner, corner, border);
+        super.onDraw(canvas);
+    }
+}
