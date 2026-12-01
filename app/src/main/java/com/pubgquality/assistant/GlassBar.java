@@ -389,16 +389,16 @@ public class GlassBar extends LinearLayout {
         float radius = dp(28);
         // 与 GlassCard 完全一致
         bodyPaint.setShader(null);
-        bodyPaint.setColor(night ? 0x1FFFFFFF : 0x8CFFFFFF);
+        bodyPaint.setColor(night ? 0x14FFFFFF : 0x59FFFFFF);
 
         sheenPaint.setShader(new LinearGradient(rect.left, rect.top, rect.right, rect.bottom,
-            new int[]{night ? 0x40FFFFFF : 0x66FFFFFF, 0x00FFFFFF, 0x00FFFFFF},
+            new int[]{night ? 0x22FFFFFF : 0x33FFFFFF, 0x00FFFFFF, 0x00FFFFFF},
             new float[]{0f, 0.35f, 1f}, Shader.TileMode.CLAMP));
 
         glowPaint.setShader(new RadialGradient(
             rect.left + rect.width() * 0.30f, rect.top,
             Math.max(rect.width(), rect.height()) * 0.9f,
-            new int[]{night ? 0x1AFFFFFF : 0x33FFFFFF, 0x00FFFFFF},
+            new int[]{night ? 0x12FFFFFF : 0x1AFFFFFF, 0x00FFFFFF},
             null, Shader.TileMode.CLAMP));
 
         innerShadowPaint.setStyle(Paint.Style.STROKE);
@@ -406,7 +406,7 @@ public class GlassBar extends LinearLayout {
 
         rimPaint.setStyle(Paint.Style.STROKE);
         rimPaint.setStrokeWidth(dp(1));
-        rimPaint.setColor(night ? 0x33FFFFFF : 0x99FFFFFF);
+        rimPaint.setColor(night ? 0x33FFFFFF : 0x80FFFFFF);
 
         edgePaint.setStyle(Paint.Style.STROKE);
         edgePaint.setStrokeWidth(dp(1));
