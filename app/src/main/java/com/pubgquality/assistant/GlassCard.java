@@ -47,7 +47,7 @@ public class GlassCard extends FrameLayout {
         night = (getResources().getConfiguration().uiMode
             & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
         corner = dp(20);
-        refraction = ThemeUtil.refractionAll(context);
+        refraction = ThemeUtil.refractionAll(context) && !GlassBackdrop.isSettings(context);
         GlassBackdrop.setShaderEnabled(refraction);
         dispCyan.setStyle(Paint.Style.STROKE);
         dispCyan.setStrokeWidth(dp(1.5f));
@@ -150,11 +150,13 @@ public class GlassCard extends FrameLayout {
             }
             if (shaderPaint.getShader() != null) {
                 canvas.drawRoundRect(rect, corner, corner, shaderPaint);
-                int savedAlpha = material ? 0x8C : 0x66;
-                int baseColor = materialPaint.getColor();
-                materialPaint.setColor((baseColor & 0x00FFFFFF) | (savedAlpha << 24));
-                canvas.drawRoundRect(rect, corner, corner, materialPaint);
-                materialPaint.setColor(baseColor);
+                // 玻璃模式用白色 base，Material 模式用 surface，避免出现"内深外浅"
+                int savedAlpha = material ? 0x8C : 0x80;
+                Paint scrim = material ? materialPaint : base;
+                int baseColor = scrim.getColor();
+                scrim.setColor((baseColor & 0x00FFFFFF) | (savedAlpha << 24));
+                canvas.drawRoundRect(rect, corner, corner, scrim);
+                scrim.setColor(baseColor);
                 canvas.drawRoundRect(rect, corner, corner, rim);
                 super.onDraw(canvas);
                 return;

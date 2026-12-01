@@ -1,5 +1,6 @@
 package com.pubgquality.assistant;
 
+import android.content.Context;
 import android.graphics.Bitmap;
 import android.graphics.BitmapShader;
 import android.graphics.Canvas;
@@ -37,6 +38,19 @@ public final class GlassBackdrop {
             CACHE.put(contentRoot, found);
         }
         return found;
+    }
+
+    /** 设置页关闭折射（需要干净的纯色背景）。 */
+    public static boolean isSettings(Context context) {
+        android.content.Context c = context;
+        while (c instanceof android.content.ContextWrapper) {
+            String name = c.getClass().getName();
+            if (name.contains("SettingsActivity")) {
+                return true;
+            }
+            c = ((android.content.ContextWrapper) c).getBaseContext();
+        }
+        return false;
     }
 
     public static void setShaderEnabled(boolean enabled) {

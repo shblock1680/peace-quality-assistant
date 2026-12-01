@@ -52,7 +52,7 @@ public class GlassButton extends MaterialButton {
         setStateListAnimator(null);
         setAllCaps(false);
         build();
-        refraction = ThemeUtil.refractionAll(context);
+        refraction = ThemeUtil.refractionAll(context) && !GlassBackdrop.isSettings(context);
         dispCyan.setStyle(Paint.Style.STROKE);
         dispCyan.setStrokeWidth(dp(1.4f));
         dispCyan.setColor(0x4000C8FF);
