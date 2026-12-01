@@ -299,7 +299,9 @@ public class SettingsActivity extends AppCompatActivity {
 
     private void applyStyle(String style) {
         ThemeUtil.setStyle(this, style);
-        toast("已切换为" + ("glass".equals(style) ? "液态玻璃" : "安卓风格"));
+        String label = "glass".equals(style) ? "液态玻璃"
+            : ("classic".equals(style) ? "经典风格" : "安卓风格");
+        toast("已切换为" + label);
         recreate();
         startActivity(new Intent(this, MainActivity.class)
             .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP));

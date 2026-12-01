@@ -28,6 +28,7 @@ public class GlassButton extends MaterialButton {
     private final RectF rect = new RectF();
     private boolean night;
     private boolean material;
+    private boolean classic;
     private final Paint materialPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private ObjectAnimator animator;
     private android.graphics.Bitmap cache;
@@ -40,6 +41,7 @@ public class GlassButton extends MaterialButton {
     public GlassButton(Context context, AttributeSet attrs) {
         super(context, attrs);
         material = !ThemeUtil.isGlassStyle(context);
+        classic = ThemeUtil.isClassicStyle(context);
         night = (getResources().getConfiguration().uiMode
             & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
         setBackground(null);
@@ -139,7 +141,7 @@ public class GlassButton extends MaterialButton {
     @Override
     protected void onDraw(Canvas canvas) {
         if (material) {
-            float r = Math.min(getHeight(), getWidth()) / 2f;
+            float r = classic ? dp(14) : Math.min(getHeight(), getWidth()) / 2f;
             canvas.drawRoundRect(rect, r, r, materialPaint);
             super.onDraw(canvas);
             return;
