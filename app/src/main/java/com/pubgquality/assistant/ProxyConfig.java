@@ -29,8 +29,7 @@ public final class ProxyConfig {
         }
 
         public String label() {
-            return name + "  ·  " + type + "  ·  " + server + ":" + port
-                + (usable() ? "" : "  （需内核支持）");
+            return name + "  ·  " + type + "  ·  " + server + ":" + port;
         }
 
         public String serialize() {

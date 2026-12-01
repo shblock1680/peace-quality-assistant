@@ -14,6 +14,7 @@ public final class GlassNav {
     public static final int TAB_BROWSER = 1;
     public static final int TAB_AI = 2;
     public static final int TAB_SETTINGS = 3;
+    public static final int TAB_PROXY = 4;
 
     /** 上一次停留的 tab，用于胶囊滑动动画。 */
     private static int lastTab = -1;
@@ -71,7 +72,7 @@ public final class GlassNav {
         }
         glassBar.setOnSwipeListener(direction -> {
             int target = selected + (direction < 0 ? 1 : -1);
-            if (target < 0 || target > TAB_SETTINGS) {
+            if (target < 0 || target > TAB_PROXY) {
                 return;
             }
             pendingFromTab = selected;
@@ -102,7 +103,7 @@ public final class GlassNav {
 
     /** 下一 tab（左右滑动用）。 */
     public static void next(Activity activity, int current) {
-        if (current >= TAB_SETTINGS) {
+        if (current >= TAB_PROXY) {
             return;
         }
         open(activity, current + 1, true, true);
@@ -117,7 +118,7 @@ public final class GlassNav {
 
     /** 跟手翻页：带入场偏移。 */
     public static void nextWithOffset(Activity activity, int current) {
-        if (current >= TAB_SETTINGS) {
+        if (current >= TAB_PROXY) {
             return;
         }
         open(activity, current + 1, true, true);
@@ -142,6 +143,9 @@ public final class GlassNav {
                 break;
             case TAB_AI:
                 go(activity, ChatActivity.class, forward, withOffset);
+                break;
+            case TAB_PROXY:
+                go(activity, ProxyActivity.class, forward, withOffset);
                 break;
             case TAB_SETTINGS:
                 go(activity, SettingsActivity.class, forward, withOffset);

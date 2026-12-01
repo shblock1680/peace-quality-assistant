@@ -110,65 +110,7 @@ public class SettingsActivity extends AppCompatActivity {
                 startActivity(new Intent(this, MainActivity.class)
                     .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP));
             });
-            final android.widget.EditText editSubUrl = findViewById(R.id.editSubUrl);
-            final android.widget.TextView subStatus = findViewById(R.id.subStatus);
-            final android.widget.TextView nodeStatus = findViewById(R.id.nodeStatus);
-            editSubUrl.setText(ThemeUtil.subUrl(this));
-            subStatus.setText(ThemeUtil.nodes(this).isEmpty() ? "当前：未导入订阅" : "当前：已导入 " + ThemeUtil.nodes(this).split("\n").length + " 个节点");
-            nodeStatus.setText("当前节点：" + describeProxy());
-            findViewById(R.id.btnFetchSub).setOnClickListener(v -> {
-                String url = editSubUrl.getText().toString().trim();
-                if (url.isEmpty() || !url.startsWith("http")) {
-                    toast("请填写 http 开头的订阅链接");
-                    return;
-                }
-                ThemeUtil.setSubUrl(this, url);
-                toast("正在拉取订阅…");
-                new Thread(() -> {
-                    try {
-                        String text = ProxyConfig.fetch(url);
-                        java.util.List<ProxyConfig.Node> nodes = ProxyConfig.parse(text);
-                        StringBuilder sb = new StringBuilder();
-                        for (ProxyConfig.Node node : nodes) {
-                            if (sb.length() > 0) {
-                                sb.append('\n');
-                            }
-                            sb.append(node.serialize());
-                        }
-                        ThemeUtil.setNodes(this, sb.toString());
-                        ThemeUtil.setSubRaw(this, text);
-                        runOnUiThread(() -> {
-                            subStatus.setText("当前：已导入 " + nodes.size() + " 个节点");
-                            toast("订阅解析完成：" + nodes.size() + " 个节点");
-                        });
-                    } catch (Throwable t) {
-                        runOnUiThread(() -> toast("拉取失败：" + t.getMessage()));
-                    }
-                }, "sub-fetch").start();
-            });
-            findViewById(R.id.btnPickNode).setOnClickListener(v -> showNodeDialog());
-            android.widget.TextView vpnStatus = findViewById(R.id.vpnStatus);
-            vpnStatus.setText("VPN：" + (MihomoCore.running() ? "运行中" : "未运行"));
-            findViewById(R.id.btnVpnOn).setOnClickListener(v -> {
-                if (ThemeUtil.subRaw(this).trim().isEmpty()) {
-                    toast("请先拉取订阅，再开启 VPN");
-                    return;
-                }
-                android.content.Intent prepare = android.net.VpnService.prepare(this);
-                if (prepare != null) {
-                    pendingVpn = true;
-                    startActivity(prepare);
-                } else {
-                    startVpn();
-                }
-            });
-            findViewById(R.id.btnVpnOff).setOnClickListener(v -> {
-                android.content.Intent stop = new android.content.Intent(this, MihomoVpnService.class);
-                stop.setAction(MihomoVpnService.ACTION_STOP);
-                startService(stop);
-                vpnStatus.setText("VPN：未运行");
-                toast("已关闭 VPN 代理");
-            });            findViewById(R.id.btnNotifyPermission).setOnClickListener(v -> {
+            findViewById(R.id.btnNotifyPermission).setOnClickListener(v -> {
                 if (DownloadNotifier.hasPermission(this)) {
                     toast("通知权限已开启");
                 } else {
@@ -391,55 +333,13 @@ public class SettingsActivity extends AppCompatActivity {
             .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP));
     }
 
-    private boolean pendingVpn;
 
-    @Override
-    protected void onResume() {
-        super.onResume();
-        if (pendingVpn && android.net.VpnService.prepare(this) == null) {
-            startVpn();
-        }
-    }
 
-    private void startVpn() {
-        pendingVpn = false;
-        android.content.Intent intent = new android.content.Intent(this, MihomoVpnService.class);
-        intent.setAction(MihomoVpnService.ACTION_START);
-        androidx.core.content.ContextCompat.startForegroundService(this, intent);
-        toast("正在启动 mihomo…");
-    }
 
-    private String describeProxy() {
-        ProxyConfig.Node node = ProxyConfig.Node.parse(ThemeUtil.activeNode(this));
-        return node == null ? "未选择（直连）" : node.label();
-    }
 
-    private void showNodeDialog() {
-        final java.util.List<ProxyConfig.Node> nodes = new java.util.ArrayList<>();
-        for (String raw : ThemeUtil.nodes(this).split("\n")) {
-            ProxyConfig.Node node = ProxyConfig.Node.parse(raw.trim());
-            if (node != null && !node.name.isEmpty()) {
-                nodes.add(node);
-            }
-        }
-        if (nodes.isEmpty()) {
-            toast("还没有节点，请先拉取订阅");
-            return;
-        }
-        final String[] labels = new String[nodes.size()];
-        for (int i = 0; i < nodes.size(); i++) {
-            labels[i] = nodes.get(i).label();
-        }
-        new androidx.appcompat.app.AlertDialog.Builder(this)
-            .setTitle("选择节点（" + nodes.size() + "）")
-            .setItems(labels, (dialog, which) -> {
-                ProxyConfig.Node node = nodes.get(which);
-                ThemeUtil.setActiveNode(this, node.serialize());
-                android.widget.TextView nodeStatus = findViewById(R.id.nodeStatus);
-                nodeStatus.setText("当前节点：" + node.label());
-                toast(node.usable() ? "已启用：" + node.name : "该节点类型需要内核支持，暂不可用");
-            })
-            .setNegativeButton("取消", null)
-            .show();
-    }
+
+
+
+
+
 }

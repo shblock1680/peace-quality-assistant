@@ -27,6 +27,9 @@
             android:name=".ChatActivity"
             android:exported="false" />
         <activity
+            android:name=".ProxyActivity"
+            android:exported="false" />
+        <activity
             android:name=".SettingsActivity"
             android:exported="false" />
         <activity
