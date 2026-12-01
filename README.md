@@ -57,3 +57,9 @@ export ANDROID_HOME=/path/to/android-sdk
 ## License
 
 MIT © shblock1680
+
+## 致谢
+
+- 液态玻璃折射算法思路来自 [shuding/liquid-glass](https://github.com/shuding/liquid-glass)（MIT）与
+  [xiaofangstudio/liquid-glass-web](https://github.com/xiaofangstudio/liquid-glass-web)；
+  本项目为原生 Android 的独立实现，未包含其源码。

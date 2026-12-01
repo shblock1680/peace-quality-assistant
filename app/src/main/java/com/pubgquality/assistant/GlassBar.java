@@ -2,37 +2,89 @@ package com.pubgquality.assistant;
 
 import android.content.Context;
 import android.content.res.Configuration;
+import android.graphics.Bitmap;
+import android.graphics.BitmapShader;
 import android.graphics.Canvas;
 import android.graphics.LinearGradient;
+import android.graphics.Matrix;
 import android.graphics.Paint;
 import android.graphics.Path;
 import android.graphics.RadialGradient;
 import android.graphics.RectF;
 import android.graphics.Shader;
+import android.os.Build;
 import android.util.AttributeSet;
 import android.util.TypedValue;
 import android.view.View;
+import android.view.ViewTreeObserver;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
 /**
- * 液态玻璃底栏：半透明玻璃质感 + 渐变高光 + 描边 + 选中胶囊。
- * 纯自绘，不依赖第三方库；颜色跟随主题（Material You 动态取色）。
+ * 液态玻璃底栏。
+ *
+ * <p>折射算法参考 shuding/liquid-glass（MIT）与 xiaofangstudio/liquid-glass-web 的
+ * SDF 位移思路：对玻璃内每个像素计算内缩圆角矩形 SDF，边缘处按法线方向采样背景并做
+ * RGB 色散，中心保持平坦；Android 13+ 用 RuntimeShader(AGSL) 实现，低版本退化为
+ * 多层渐变 + 高光描边的普通毛玻璃。</p>
  */
 public class GlassBar extends LinearLayout {
+
+    private static final String AGSL =
+        "uniform shader backdrop;\n"
+            + "uniform float2 uSize;\n"
+            + "uniform float uRadius;\n"
+            + "uniform float uEdge;\n"
+            + "uniform float uTint;\n"
+            + "\n"
+            + "float sdf(float2 p, float2 halfSize, float r) {\n"
+            + "  float2 q = abs(p) - (halfSize - r);\n"
+            + "  return min(max(q.x, q.y), 0.0) + length(max(q, 0.0)) - r;\n"
+            + "}\n"
+            + "\n"
+            + "half4 main(float2 coord) {\n"
+            + "  float2 c = uSize * 0.5;\n"
+            + "  float2 p = coord - c;\n"
+            + "  float sd = sdf(p, c, uRadius);\n"
+            + "  float edge = smoothstep(0.0, -uEdge, sd);\n"
+            + "  float2 dir = normalize(p + float2(1e-5, 1e-5));\n"
+            + "  float2 uv = coord + dir * edge * uEdge * 1.8;\n"
+            + "  half3 base = backdrop.eval(uv).rgb;\n"
+            + "  half3 rShift = backdrop.eval(uv + dir * 5.0).rgb;\n"
+            + "  half3 bShift = backdrop.eval(uv - dir * 5.0).rgb;\n"
+            + "  base.r = mix(base.r, rShift.r, edge * 0.75);\n"
+            + "  base.b = mix(base.b, bShift.b, edge * 0.75);\n"
+            + "  base = mix(base, half3(1.0), uTint);\n"
+            + "  float rim = smoothstep(-2.0, 0.0, sd) * (1.0 - smoothstep(0.0, 2.0, sd));\n"
+            + "  base += half3(rim * 0.35);\n"
+            + "  float inner = smoothstep(0.0, -14.0, sd);\n"
+            + "  base *= (1.0 - inner * 0.16);\n"
+            + "  float topLight = smoothstep(0.0, 0.12, coord.y / uSize.y)"
+            + " * (1.0 - smoothstep(0.12, 0.45, coord.y / uSize.y));\n"
+            + "  base += half3(topLight * 0.10);\n"
+            + "  return half4(base, 1.0);\n"
+            + "}\n";
 
     private final Paint bodyPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint borderPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint highlightPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint shadowPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint pillPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint glassPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final RectF rect = new RectF();
     private final Path clipPath = new Path();
 
     private int selectedIndex;
     private int primaryColor;
     private boolean night;
+
+    private View backdropSource;
+    private Bitmap backdrop;
+    private Object runtimeShader;
+    private BitmapShader bitmapShader;
+    private final int[] location = new int[2];
+    private final Runnable captureTask = this::captureBackdrop;
 
     public GlassBar(Context context) {
         this(context, null);
@@ -58,13 +110,6 @@ public class GlassBar extends LinearLayout {
                 return value.data;
             }
         }
-        int id = getContext().getResources().getIdentifier("colorPrimary", "attr",
-            getContext().getPackageName());
-        if (id != 0 && getContext().getTheme().resolveAttribute(id, value, true)
-            && value.type >= TypedValue.TYPE_FIRST_COLOR_INT
-            && value.type <= TypedValue.TYPE_LAST_COLOR_INT) {
-            return value.data;
-        }
         return fallback;
     }
 
@@ -72,7 +117,80 @@ public class GlassBar extends LinearLayout {
         return Math.round(value * getResources().getDisplayMetrics().density);
     }
 
-    /** 选中项：0 首页 1 浏览器 2 AI 3 设置。 */
+    /** 设置底栏背后内容的来源（用于抓取折射背景）。 */
+    public void setBackdropSource(View source) {
+        backdropSource = source;
+        if (source != null) {
+            source.getViewTreeObserver().addOnScrollChangedListener(
+                () -> scheduleCapture());
+            source.post(this::scheduleCapture);
+            source.postDelayed(this::scheduleCapture, 700);
+        }
+    }
+
+    private void scheduleCapture() {
+        removeCallbacks(captureTask);
+        postDelayed(captureTask, 90);
+    }
+
+    private void captureBackdrop() {
+        View source = backdropSource;
+        if (source == null || getWidth() <= 0 || getHeight() <= 0) {
+            return;
+        }
+        final int scale = 3;
+        final int bw = Math.max(8, getWidth() / scale);
+        final int bh = Math.max(8, getHeight() / scale);
+        try {
+            if (backdrop == null || backdrop.getWidth() != bw || backdrop.getHeight() != bh) {
+                backdrop = Bitmap.createBitmap(bw, bh, Bitmap.Config.ARGB_8888);
+            }
+            Canvas canvas = new Canvas(backdrop);
+            canvas.drawColor(0xFF000000);
+            canvas.scale(1f / scale, 1f / scale);
+            getLocationInWindow(location);
+            canvas.translate(-location[0], -location[1]);
+            source.draw(canvas);
+            buildGlassShader();
+            invalidate();
+        } catch (Throwable ignored) {
+        }
+    }
+
+    private void buildGlassShader() {
+        if (backdrop == null || Build.VERSION.SDK_INT < 33 || getWidth() == 0) {
+            return;
+        }
+        try {
+            if (runtimeShader == null) {
+                runtimeShader = Class.forName("android.graphics.RuntimeShader")
+                    .getConstructor(String.class)
+                    .newInstance(AGSL);
+            }
+            bitmapShader = new BitmapShader(backdrop, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP);
+            Matrix matrix = new Matrix();
+            matrix.setScale((float) getWidth() / backdrop.getWidth(),
+                (float) getHeight() / backdrop.getHeight());
+            bitmapShader.setLocalMatrix(matrix);
+
+            Class<?> shaderClass = runtimeShader.getClass();
+            shaderClass.getMethod("setInputShader", String.class, Shader.class)
+                .invoke(runtimeShader, "backdrop", bitmapShader);
+            shaderClass.getMethod("setFloatUniform", String.class, Float.TYPE, Float.TYPE)
+                .invoke(runtimeShader, "uSize", (float) getWidth(), (float) getHeight());
+            shaderClass.getMethod("setFloatUniform", String.class, Float.TYPE)
+                .invoke(runtimeShader, "uRadius", dp(28));
+            shaderClass.getMethod("setFloatUniform", String.class, Float.TYPE)
+                .invoke(runtimeShader, "uEdge", dp(18));
+            shaderClass.getMethod("setFloatUniform", String.class, Float.TYPE)
+                .invoke(runtimeShader, "uTint", night ? 0.04f : 0.08f);
+            glassPaint.setShader((Shader) runtimeShader);
+        } catch (Throwable t) {
+            runtimeShader = null;
+            glassPaint.setShader(null);
+        }
+    }
+
     public void setSelectedIndex(int index) {
         selectedIndex = index;
         for (int i = 0; i < getChildCount(); i++) {
@@ -103,31 +221,28 @@ public class GlassBar extends LinearLayout {
         float inset = dp(1.2f);
         rect.set(inset, inset, w - inset, h - inset);
         buildShaders();
+        scheduleCapture();
     }
 
     private void buildShaders() {
         float radius = dp(28);
-        // 玻璃主体：上亮下暗的竖向渐变
         int top = night ? 0x33FFFFFF : 0xD9FFFFFF;
         int bottom = night ? 0x1AFFFFFF : 0xB3FFFFFF;
         bodyPaint.setShader(new LinearGradient(0, rect.top, 0, rect.bottom,
             new int[]{top, bottom}, new float[]{0f, 1f}, Shader.TileMode.CLAMP));
 
-        // 描边：左上高光 → 右下淡出
         borderPaint.setStyle(Paint.Style.STROKE);
         borderPaint.setStrokeWidth(dp(1.2f));
         borderPaint.setShader(new LinearGradient(rect.left, rect.top, rect.right, rect.bottom,
             new int[]{night ? 0x66FFFFFF : 0xFFFFFFFF, night ? 0x14FFFFFF : 0x40FFFFFF},
             null, Shader.TileMode.CLAMP));
 
-        // 左上角柔光
         highlightPaint.setShader(new RadialGradient(
             rect.left + rect.width() * 0.35f, rect.top + dp(2),
             rect.width() * 0.55f,
             new int[]{night ? 0x2EFFFFFF : 0x66FFFFFF, 0x00FFFFFF},
             null, Shader.TileMode.CLAMP));
 
-        // 轻量阴影：两层低透明度圆角矩形，避免 BlurMaskFilter 的软件绘制开销
         shadowPaint.setShader(null);
         shadowPaint.setColor(0x1F000000);
 
@@ -145,20 +260,26 @@ public class GlassBar extends LinearLayout {
     @Override
     protected void onDraw(Canvas canvas) {
         float radius = dp(28);
-        // 阴影（两层，开销很小）
         canvas.drawRoundRect(rect.left, rect.top + dp(5), rect.right, rect.bottom + dp(5),
             radius, radius, shadowPaint);
         shadowPaint.setColor(0x26000000);
         canvas.drawRoundRect(rect.left, rect.top + dp(2), rect.right, rect.bottom + dp(2),
             radius, radius, shadowPaint);
 
-        // 玻璃主体
         canvas.save();
         canvas.clipPath(clipPath);
-        canvas.drawRoundRect(rect, radius, radius, bodyPaint);
-        canvas.drawRoundRect(rect, radius, radius, highlightPaint);
+        boolean liquid = glassPaint.getShader() != null;
+        if (liquid) {
+            canvas.drawRoundRect(rect, radius, radius, glassPaint);
+            // 叠一层轻微白色，避免背景过暗时对比不足
+            bodyPaint.setAlpha(night ? 16 : 10);
+            canvas.drawRoundRect(rect, radius, radius, bodyPaint);
+            bodyPaint.setAlpha(255);
+        } else {
+            canvas.drawRoundRect(rect, radius, radius, bodyPaint);
+            canvas.drawRoundRect(rect, radius, radius, highlightPaint);
+        }
 
-        // 选中胶囊
         if (selectedIndex >= 0 && selectedIndex < getChildCount()) {
             View item = getChildAt(selectedIndex);
             if (item.getWidth() > 0) {
@@ -173,9 +294,7 @@ public class GlassBar extends LinearLayout {
         }
         canvas.restore();
 
-        // 描边
         canvas.drawRoundRect(rect, radius, radius, borderPaint);
-
         super.onDraw(canvas);
     }
 }

@@ -262,3 +262,12 @@
 - 会话记录读取、崩溃日志读取移到后台线程，避免切页时主线程阻塞
 - 松手立即启动目标页，不再等待出场动画；目标页入场动画改为 `post` 后执行
 - 去掉边界阻尼与 VelocityTracker 未回收的问题
+
+## v5.9 — 液态玻璃底栏（原生折射）
+
+- 参考 [shuding/liquid-glass](https://github.com/shuding/liquid-glass)（MIT）与
+  [xiaofangstudio/liquid-glass-web](https://github.com/xiaofangstudio/liquid-glass-web) 的 SDF 位移思路，
+  在原生端重写（未直接移植网页代码）
+- Android 13+ 使用 `RuntimeShader`(AGSL)：抓取底栏背后内容 → 圆角矩形 SDF → 沿法线边缘位移采样 → RGB 色散 + 内阴影 + 顶部高光
+- Android 12 及以下退回渐变毛玻璃
+- 背景抓取按滚动/布局节流（90ms 防抖 + 700ms 补抓），避免影响滑动性能

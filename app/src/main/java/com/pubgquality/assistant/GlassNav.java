@@ -42,6 +42,7 @@ public final class GlassNav {
         }
 
         final GlassBar glassBar = (GlassBar) bar;
+        glassBar.setBackdropSource(content.getChildAt(0));
         glassBar.setSelectedIndex(selected);
         for (int i = 0; i < glassBar.getChildCount(); i++) {
             final int index = i;
