@@ -57,9 +57,6 @@ public final class ThemeUtil {
         if (isGlassStyle(context)) {
             return false;
         }
-        if (isClassicStyle(context)) {
-            return true;
-        }
         String mode = mode(context);
         if ("light".equals(mode)) {
             return false;
@@ -83,9 +80,6 @@ public final class ThemeUtil {
 
     public static int themeRes(Context context) {
         boolean light = !isNight(context) || isGlassStyle(context);
-        if (isClassicStyle(context)) {
-            light = false;
-        }
         String accent = accent(context);
         if (light) {
             switch (accent) {
