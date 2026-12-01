@@ -42,6 +42,7 @@ public class GlassBar extends LinearLayout {
     private final Paint circlePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint edgePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint dispersionPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint backdropPaint = new Paint(Paint.FILTER_BITMAP_FLAG | Paint.ANTI_ALIAS_FLAG);
     private final Paint highlightShaderPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private Object highlightShader;
     private final RectF rect = new RectF();
@@ -112,16 +113,13 @@ public class GlassBar extends LinearLayout {
     }
 
     private void scheduleCapture() {
-        if (true) {
-            return;
-        }
         removeCallbacks(captureTask);
-        postDelayed(captureTask, 600);
+        postDelayed(captureTask, 300);
     }
 
     private void captureBackdrop() {
         long now = System.currentTimeMillis();
-        if (now - lastCaptureAt < 1000) {
+        if (now - lastCaptureAt < 800) {
             return;
         }
         lastCaptureAt = now;
@@ -129,7 +127,7 @@ public class GlassBar extends LinearLayout {
         if (source == null || getWidth() <= 0 || getHeight() <= 0) {
             return;
         }
-        final int scale = 6;
+        final int scale = 8;
         final int bw = Math.max(8, getWidth() / scale);
         final int bh = Math.max(8, getHeight() / scale);
         try {
@@ -375,8 +373,8 @@ public class GlassBar extends LinearLayout {
 
     private void buildShaders() {
         float radius = dp(28);
-        int top = night ? 0x33FFFFFF : 0xD9FFFFFF;
-        int bottom = night ? 0x1AFFFFFF : 0xB3FFFFFF;
+        int top = night ? 0x22FFFFFF : 0x66FFFFFF;
+        int bottom = night ? 0x12FFFFFF : 0x40FFFFFF;
         bodyPaint.setShader(new LinearGradient(0, rect.top, 0, rect.bottom,
             new int[]{top, bottom}, new float[]{0f, 1f}, Shader.TileMode.CLAMP));
 
