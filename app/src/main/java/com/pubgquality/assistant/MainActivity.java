@@ -259,7 +259,8 @@ public class MainActivity extends AppCompatActivity {
             if (card instanceof MaterialCardView) {
                 ((MaterialCardView) card).setCardBackgroundColor(cardColor);
             } else if (card != null) {
-                card.setAlpha(Math.max(0.3f, alpha / 255f));
+                // 经典/安卓风格：卡片保持完全不透明，忽略「卡片不透明度」设置
+                card.setAlpha(ThemeUtil.isGlassStyle(this) ? Math.max(0.3f, alpha / 255f) : 1f);
             }
         }
     }
