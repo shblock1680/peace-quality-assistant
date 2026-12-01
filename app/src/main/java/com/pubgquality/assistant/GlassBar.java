@@ -122,18 +122,20 @@ public class GlassBar extends LinearLayout {
             source.getViewTreeObserver().addOnScrollChangedListener(
                 () -> scheduleCapture());
             source.post(this::scheduleCapture);
+            source.postDelayed(this::scheduleCapture, 400);
+            source.postDelayed(this::scheduleCapture, 1200);
             source.postDelayed(this::scheduleCapture, 700);
         }
     }
 
     private void scheduleCapture() {
         removeCallbacks(captureTask);
-        postDelayed(captureTask, 300);
+        postDelayed(captureTask, 200);
     }
 
     private void captureBackdrop() {
         long now = System.currentTimeMillis();
-        if (now - lastCaptureAt < 800) {
+        if (now - lastCaptureAt < 300) {
             return;
         }
         lastCaptureAt = now;
@@ -162,11 +164,6 @@ public class GlassBar extends LinearLayout {
     }
 
     private void buildGlassShader() {
-        // 软件位图缓存不支持 RuntimeShader；为流畅性改用分层玻璃（见 drawCssGlass）
-        glassPaint.setShader(null);
-        if (true) {
-            return;
-        }
         if (backdrop == null || Build.VERSION.SDK_INT < 33 || getWidth() == 0) {
             return;
         }
@@ -192,16 +189,18 @@ public class GlassBar extends LinearLayout {
             shaderClass.getMethod("setFloatUniform", String.class, Float.TYPE, Float.TYPE, Float.TYPE, Float.TYPE)
                 .invoke(runtimeShader, "cornerRadii", dp(28), dp(28), dp(28), dp(28));
             shaderClass.getMethod("setFloatUniform", String.class, Float.TYPE)
-                .invoke(runtimeShader, "refractionHeight", dp(22));
+                .invoke(runtimeShader, "refractionHeight", dp(30));
             shaderClass.getMethod("setFloatUniform", String.class, Float.TYPE)
-                .invoke(runtimeShader, "refractionAmount", dp(9));
+                .invoke(runtimeShader, "refractionAmount", dp(14));
             shaderClass.getMethod("setFloatUniform", String.class, Float.TYPE)
                 .invoke(runtimeShader, "depthEffect", 0.25f);
             shaderClass.getMethod("setFloatUniform", String.class, Float.TYPE)
                 .invoke(runtimeShader, "chromaticAberration", 1.6f);
             glassPaint.setShader((Shader) runtimeShader);
+            android.util.Log.i("DSH", "AGSL refraction on " + getWidth() + "x" + getHeight());
             buildHighlightShader();
         } catch (Throwable t) {
+            android.util.Log.e("DSH", "AGSL fail: " + t);
             runtimeShader = null;
             glassPaint.setShader(null);
         }
@@ -421,7 +420,7 @@ public class GlassBar extends LinearLayout {
     }
 
     /** 按纯 CSS 液态玻璃的构成叠加：内阴影、45° 高光、双层描边、内圈细线。 */
-    private void drawCssGlass(Canvas canvas, float radius) {
+    private void drawCssGlass(Canvas canvas, float radius, boolean withSpecular) {
         innerShadowPaint.setStyle(Paint.Style.STROKE);
         innerShadowPaint.setStrokeWidth(dp(3));
         innerShadowPaint.setColor(night ? 0x12000000 : 0x14000000);
@@ -433,12 +432,14 @@ public class GlassBar extends LinearLayout {
         inset.inset(dp(3), dp(3));
         canvas.drawRoundRect(inset, radius - dp(4), radius - dp(4), innerShadowPaint);
 
+        if (withSpecular) {
         specularPaint.setShader(new LinearGradient(
             rect.left, rect.bottom, rect.right, rect.top,
             new int[]{0x33FFFFFF, 0x00FFFFFF, 0x00FFFFFF, 0x33FFFFFF},
             new float[]{0f, 0.10f, 0.90f, 1f},
             Shader.TileMode.CLAMP));
         canvas.drawRoundRect(rect, radius, radius, specularPaint);
+        }
 
         circlePaint.setStyle(Paint.Style.STROKE);
         circlePaint.setStrokeWidth(dp(1));
@@ -455,10 +456,6 @@ public class GlassBar extends LinearLayout {
 
     /** 用库里的角度高光着色器，替代单纯的 45° 渐变条。 */
     private void buildHighlightShader() {
-        highlightShaderPaint.setShader(null);
-        if (true) {
-            return;
-        }
         if (Build.VERSION.SDK_INT < 33) {
             return;
         }
@@ -481,6 +478,7 @@ public class GlassBar extends LinearLayout {
             shaderClass.getMethod("setFloatUniform", String.class, Float.TYPE)
                 .invoke(highlightShader, "falloff", 2.2f);
             highlightShaderPaint.setShader((Shader) highlightShader);
+            android.util.Log.i("DSH", "AGSL highlight on");
         } catch (Throwable t) {
             highlightShader = null;
             highlightShaderPaint.setShader(null);
@@ -525,13 +523,37 @@ public class GlassBar extends LinearLayout {
 
     @Override
     protected void onDraw(Canvas canvas) {
-        if (glassDirty || glassCache == null || glassCache.isRecycled()) {
-            renderGlassCache();
-        }
-        if (glassCache != null && !glassCache.isRecycled()) {
-            canvas.drawBitmap(glassCache, 0, 0, null);
-        }
         float radius = dp(28);
+        // 外阴影
+        shadowPaint.setColor(0x1F000000);
+        canvas.drawRoundRect(rect.left, rect.top + dp(5), rect.right, rect.bottom + dp(5),
+            radius, radius, shadowPaint);
+        shadowPaint.setColor(0x26000000);
+        canvas.drawRoundRect(rect.left, rect.top + dp(2), rect.right, rect.bottom + dp(2),
+            radius, radius, shadowPaint);
+
+        canvas.save();
+        canvas.clipPath(clipPath);
+        // 玻璃主体：优先 AGSL 折射，折射时不再叠白色高光，避免盖住背景
+        if (glassPaint.getShader() != null) {
+            canvas.drawRoundRect(rect, radius, radius, glassPaint);
+            if (highlightShaderPaint.getShader() != null) {
+                canvas.drawRoundRect(rect, radius, radius, highlightShaderPaint);
+            }
+            drawCssGlass(canvas, radius, false);
+        } else {
+            canvas.drawRoundRect(rect, radius, radius, glowPaint);
+            canvas.drawRoundRect(rect, radius, radius, bodyPaint);
+            canvas.drawRoundRect(rect, radius, radius, sheenPaint);
+            drawCssGlass(canvas, radius, true);
+        }
+        canvas.restore();
+
+        // 白边 + 外描边
+        canvas.drawRoundRect(rect, radius, radius, rimPaint);
+        canvas.drawRoundRect(rect, radius, radius, edgePaint);
+
+        // 选中胶囊
         if (selectedIndex >= 0 && selectedIndex < getChildCount()) {
             View item = getChildAt(selectedIndex);
             if (item.getWidth() > 0) {
