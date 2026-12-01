@@ -52,14 +52,7 @@
                     android:text="液态玻璃：底部玻璃栏导航；安卓风格：经典顶部按钮 + 外观模式"
                     android:textAppearance="@style/MetaText" />
 
-                <com.google.android.material.materialswitch.MaterialSwitch
-                    android:id="@+id/switchGlassFx"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="10dp"
-                    android:text="液态玻璃折射特效（更亮但可能卡顿）"
-                    android:textColor="?attr/colorOnSurface"
-                    android:textSize="13sp" />                <LinearLayout
+                <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="10dp"
@@ -91,6 +84,15 @@
                         android:text="经典"
                         android:textSize="13sp" />
                 </LinearLayout>
+
+                <com.google.android.material.materialswitch.MaterialSwitch
+                    android:id="@+id/switchGlassFx"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp"
+                    android:text="液态玻璃折射特效（更亮但可能卡顿）"
+                    android:textColor="?attr/colorOnSurface"
+                    android:textSize="13sp" />
             </LinearLayout>
         </com.pubgquality.assistant.GlassCard>
         <!-- 主题色 -->
@@ -194,14 +196,7 @@
                     android:visibility="gone" />
 
                 
-                <com.google.android.material.materialswitch.MaterialSwitch
-                    android:id="@+id/switchGlassFx"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="10dp"
-                    android:text="液态玻璃折射特效（更亮但可能卡顿）"
-                    android:textColor="?attr/colorOnSurface"
-                    android:textSize="13sp" />                <LinearLayout
+                <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="10dp"
@@ -350,14 +345,7 @@
                     android:layout_marginTop="6dp"
                     android:text="未拉取模型列表"
                     android:textAppearance="@style/MetaText" />
-                <com.google.android.material.materialswitch.MaterialSwitch
-                    android:id="@+id/switchGlassFx"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="10dp"
-                    android:text="液态玻璃折射特效（更亮但可能卡顿）"
-                    android:textColor="?attr/colorOnSurface"
-                    android:textSize="13sp" />                <LinearLayout
+                <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="10dp"

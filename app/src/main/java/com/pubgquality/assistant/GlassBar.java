@@ -205,7 +205,6 @@ public class GlassBar extends LinearLayout {
             shaderClass.getMethod("setFloatUniform", String.class, Float.TYPE)
                 .invoke(runtimeShader, "chromaticAberration", 1.6f);
             glassPaint.setShader((Shader) runtimeShader);
-            android.util.Log.i("DSH", "AGSL refraction on " + getWidth() + "x" + getHeight());
             buildHighlightShader();
         } catch (Throwable t) {
             android.util.Log.e("DSH", "AGSL fail: " + t);
@@ -486,7 +485,6 @@ public class GlassBar extends LinearLayout {
             shaderClass.getMethod("setFloatUniform", String.class, Float.TYPE)
                 .invoke(highlightShader, "falloff", 2.2f);
             highlightShaderPaint.setShader((Shader) highlightShader);
-            android.util.Log.i("DSH", "AGSL highlight on");
         } catch (Throwable t) {
             highlightShader = null;
             highlightShaderPaint.setShader(null);
