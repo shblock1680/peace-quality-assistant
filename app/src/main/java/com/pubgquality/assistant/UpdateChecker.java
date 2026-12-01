@@ -104,18 +104,58 @@ public final class UpdateChecker {
         return text.length() <= max ? text : text.substring(0, max) + "\n…";
     }
 
+    private static void watch(DownloadManager manager, long id, Context context, String title) {
+        int lastPercent = -1;
+        while (true) {
+            try {
+                DownloadManager.Query query = new DownloadManager.Query().setFilterById(id);
+                try (android.database.Cursor cursor = manager.query(query)) {
+                    if (cursor == null || !cursor.moveToFirst()) {
+                        return;
+                    }
+                    int status = cursor.getInt(cursor.getColumnIndexOrThrow(DownloadManager.COLUMN_STATUS));
+                    long done = cursor.getLong(cursor.getColumnIndexOrThrow(DownloadManager.COLUMN_BYTES_DOWNLOADED_SO_FAR));
+                    long total = cursor.getLong(cursor.getColumnIndexOrThrow(DownloadManager.COLUMN_TOTAL_SIZE_BYTES));
+                    if (status == DownloadManager.STATUS_SUCCESSFUL) {
+                        DownloadNotifier.completed(context, 4201, title, manager.getUriForDownloadedFile(id));
+                        return;
+                    }
+                    if (status == DownloadManager.STATUS_FAILED) {
+                        DownloadNotifier.failed(context, 4201, title);
+                        return;
+                    }
+                    int percent = total > 0 ? (int) (done * 100 / total) : 0;
+                    if (percent != lastPercent) {
+                        DownloadNotifier.progress(context, 4201, title, percent);
+                        lastPercent = percent;
+                    }
+                }
+                Thread.sleep(500);
+            } catch (Throwable t) {
+                return;
+            }
+        }
+    }
+
     private static void download(Context context, String tag, String url) {
         try {
             DownloadManager.Request request = new DownloadManager.Request(Uri.parse(url));
             request.setTitle("Peace画质助手 " + tag);
             request.setDescription("正在下载新版本…");
-            request.setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED);
+            request.setNotificationVisibility(DownloadManager.Request.VISIBILITY_HIDDEN);
             request.setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS,
                 "PeaceAssistant-" + tag + ".apk");
             DownloadManager manager = (DownloadManager) context.getSystemService(Context.DOWNLOAD_SERVICE);
             if (manager != null) {
-                manager.enqueue(request);
-                android.widget.Toast.makeText(context, "已开始下载，完成后在通知栏点击安装", android.widget.Toast.LENGTH_LONG).show();
+                final long downloadId = manager.enqueue(request);
+                DownloadNotifier.ensureChannel(context);
+                if (!DownloadNotifier.hasPermission(context)) {
+                    android.widget.Toast.makeText(context, "未授予通知权限，无法显示下载进度", android.widget.Toast.LENGTH_LONG).show();
+                } else {
+                    android.widget.Toast.makeText(context, "已开始下载，可在通知栏查看进度", android.widget.Toast.LENGTH_LONG).show();
+                }
+                final String title = "Peace画质助手 " + tag;
+                new Thread(() -> watch(manager, downloadId, context, title), "download-watch").start();
             }
         } catch (Throwable t) {
             android.widget.Toast.makeText(context, "下载失败：" + t.getMessage(), android.widget.Toast.LENGTH_LONG).show();

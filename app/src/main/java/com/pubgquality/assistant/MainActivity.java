@@ -159,6 +159,8 @@ public class MainActivity extends AppCompatActivity {
             return;
         }
         setContentView(R.layout.activity_main);
+        DownloadNotifier.ensureChannel(this);
+        DownloadNotifier.requestPermission(this);
         UpdateChecker.setCurrentActivity(this);
         UpdateChecker.check(this);
 

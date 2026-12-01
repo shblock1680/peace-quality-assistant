@@ -110,6 +110,13 @@ public class SettingsActivity extends AppCompatActivity {
                 startActivity(new Intent(this, MainActivity.class)
                     .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP));
             });
+            findViewById(R.id.btnNotifyPermission).setOnClickListener(v -> {
+                if (DownloadNotifier.hasPermission(this)) {
+                    toast("通知权限已开启");
+                } else {
+                    DownloadNotifier.requestPermission(this);
+                }
+            });
             if (ThemeUtil.isClassicStyle(this)) {
                 findViewById(R.id.rowOpacity).setVisibility(View.GONE);
                 findViewById(R.id.sliderOpacity).setVisibility(View.GONE);
