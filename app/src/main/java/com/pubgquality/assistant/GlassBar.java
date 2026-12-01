@@ -266,7 +266,7 @@ public class GlassBar extends LinearLayout {
         }
         if (fromIndex >= 0 && fromIndex != index) {
             final int from = fromIndex;
-            postDelayed(() -> animatePill(from, index), 60);
+            postDelayed(() -> animatePill(from, index), 90);
             fromIndex = -1;
         } else {
             pillCenterX = -1f;
