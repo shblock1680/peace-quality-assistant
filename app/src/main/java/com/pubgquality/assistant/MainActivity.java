@@ -169,19 +169,25 @@ public class MainActivity extends AppCompatActivity {
         btnLaunchGame.setOnClickListener(v -> launchGame());
         btnTutorial.setOnClickListener(v -> startActivity(new Intent(this, TutorialActivity.class)));
 
-        // 先有视图再注册监听：Shizuku 的 sticky 回调会同步触发。
-        Shizuku.addRequestPermissionResultListener(permissionListener);
-        Shizuku.addBinderReceivedListenerSticky(binderReceived);
-        Shizuku.addBinderDeadListener(binderDead);
-
+        // 先有视图再注册监听；sticky 回调放到首帧后，避免抢占启动帧
         scrollView = findViewById(R.id.scrollView);
+        scrollView.post(() -> {
+            Shizuku.addRequestPermissionResultListener(permissionListener);
+            Shizuku.addBinderReceivedListenerSticky(binderReceived);
+            Shizuku.addBinderDeadListener(binderDead);
+        });
+
         applyWallpaper();
         io.execute(this::showLastCrash);
-        refreshStatus();
-        io.execute(() -> {
-            rootAvailable = RootShell.hasRoot();
-            main.post(this::refreshStatus);
-        });
+        if (scrollView != null) {
+            scrollView.postDelayed(() -> {
+                refreshStatus();
+                io.execute(() -> {
+                    rootAvailable = RootShell.hasRoot();
+                    main.post(this::refreshStatus);
+                });
+            }, 80);
+        }
         maybeShowTour();
     }
 

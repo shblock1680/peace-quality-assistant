@@ -98,7 +98,7 @@ public class ChatActivity extends AppCompatActivity {
         if (sessionId == null) {
             sessionId = ChatStore.create(this);
         }
-        loadSession(sessionId);
+        messages.post(() -> loadSession(sessionId));
         if (history.length() == 0) {
             if (!AiPrefs.configured(this)) {
                 addBubble("还没配置 AI 接口。回设置页填好「接口地址 / API Key / 模型」再来。", false);
@@ -117,7 +117,7 @@ public class ChatActivity extends AppCompatActivity {
         if (firstResume) {
             firstResume = false;
         } else if (sessionId != null) {
-            loadSession(sessionId);
+            messages.post(() -> loadSession(sessionId));
         }
     }
 
@@ -173,7 +173,7 @@ public class ChatActivity extends AppCompatActivity {
     private void startNewChat() {
         sessionId = ChatStore.create(this);
         ChatStore.setCurrent(this, sessionId);
-        loadSession(sessionId);
+        messages.post(() -> loadSession(sessionId));
         aiStatus.setText(AiPrefs.configured(this) ? AiPrefs.model(this) : "未配置");
         addBubble("已开始新会话，说吧。", false);
     }
@@ -230,7 +230,7 @@ public class ChatActivity extends AppCompatActivity {
                 } else {
                     sessionId = next;
                 }
-                loadSession(sessionId);
+                messages.post(() -> loadSession(sessionId));
             }
             toast("已删除");
         });
