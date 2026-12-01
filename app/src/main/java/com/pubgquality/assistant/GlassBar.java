@@ -43,7 +43,8 @@ public class GlassBar extends LinearLayout {
     private final Paint edgePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint dispersionPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint backdropPaint = new Paint(Paint.FILTER_BITMAP_FLAG | Paint.ANTI_ALIAS_FLAG);
-    private static final int BACKDROP_ALPHA = 0xD9;
+    private final Paint tintPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private static final int BACKDROP_ALPHA = 0xFF;
     private final Paint highlightShaderPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private Object highlightShader;
     private final RectF rect = new RectF();
@@ -85,6 +86,15 @@ public class GlassBar extends LinearLayout {
             & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
         primaryColor = resolveColor(androidx.appcompat.R.attr.colorPrimary, 0xFF5B9BFF);
         setPadding(dp(8), dp(6), dp(8), dp(6));
+        android.graphics.ColorMatrix cm = new android.graphics.ColorMatrix();
+        cm.setSaturation(1.75f);
+        android.graphics.ColorMatrix bright = new android.graphics.ColorMatrix(new float[]{
+            1.10f, 0, 0, 0, 10,
+            0, 1.10f, 0, 0, 10,
+            0, 0, 1.10f, 0, 10,
+            0, 0, 0, 1, 0});
+        cm.postConcat(bright);
+        backdropPaint.setColorFilter(new android.graphics.ColorMatrixColorFilter(cm));
     }
 
     private int resolveColor(int attr, int fallback) {
@@ -374,21 +384,21 @@ public class GlassBar extends LinearLayout {
 
     private void buildShaders() {
         float radius = dp(28);
-        int top = night ? 0x14FFFFFF : 0x30FFFFFF;
-        int bottom = night ? 0x0AFFFFFF : 0x18FFFFFF;
+        int top = night ? 0x0CFFFFFF : 0x1AFFFFFF;
+        int bottom = night ? 0x06FFFFFF : 0x0CFFFFFF;
         bodyPaint.setShader(new LinearGradient(0, rect.top, 0, rect.bottom,
             new int[]{top, bottom}, new float[]{0f, 1f}, Shader.TileMode.CLAMP));
 
         borderPaint.setStyle(Paint.Style.STROKE);
         borderPaint.setStrokeWidth(dp(1.2f));
         borderPaint.setShader(new LinearGradient(rect.left, rect.top, rect.right, rect.bottom,
-            new int[]{night ? 0x66FFFFFF : 0xFFFFFFFF, night ? 0x14FFFFFF : 0x40FFFFFF},
+            new int[]{night ? 0x88FFFFFF : 0xE6FFFFFF, night ? 0x22FFFFFF : 0x66FFFFFF},
             null, Shader.TileMode.CLAMP));
 
         highlightPaint.setShader(new RadialGradient(
             rect.left + rect.width() * 0.35f, rect.top + dp(2),
             rect.width() * 0.55f,
-            new int[]{night ? 0x18FFFFFF : 0x33FFFFFF, 0x00FFFFFF},
+            new int[]{night ? 0x12FFFFFF : 0x26FFFFFF, 0x00FFFFFF},
             null, Shader.TileMode.CLAMP));
 
         shadowPaint.setShader(null);
@@ -405,18 +415,18 @@ public class GlassBar extends LinearLayout {
     private void drawCssGlass(Canvas canvas, float radius) {
         innerShadowPaint.setStyle(Paint.Style.STROKE);
         innerShadowPaint.setStrokeWidth(dp(3));
-        innerShadowPaint.setColor(night ? 0x20000000 : 0x26000000);
+        innerShadowPaint.setColor(night ? 0x12000000 : 0x14000000);
         RectF inset = new RectF(rect.left + dp(2), rect.top + dp(2),
             rect.right - dp(2), rect.bottom - dp(2));
         canvas.drawRoundRect(inset, radius - dp(2), radius - dp(2), innerShadowPaint);
         innerShadowPaint.setStrokeWidth(dp(6));
-        innerShadowPaint.setColor(night ? 0x14000000 : 0x1A000000);
+        innerShadowPaint.setColor(night ? 0x0A000000 : 0x0D000000);
         inset.inset(dp(3), dp(3));
         canvas.drawRoundRect(inset, radius - dp(4), radius - dp(4), innerShadowPaint);
 
         specularPaint.setShader(new LinearGradient(
             rect.left, rect.bottom, rect.right, rect.top,
-            new int[]{0x4DFFFFFF, 0x00FFFFFF, 0x00FFFFFF, 0x4DFFFFFF},
+            new int[]{0x33FFFFFF, 0x00FFFFFF, 0x00FFFFFF, 0x33FFFFFF},
             new float[]{0f, 0.10f, 0.90f, 1f},
             Shader.TileMode.CLAMP));
         canvas.drawRoundRect(rect, radius, radius, specularPaint);
@@ -430,7 +440,7 @@ public class GlassBar extends LinearLayout {
 
         edgePaint.setStyle(Paint.Style.STROKE);
         edgePaint.setStrokeWidth(dp(1));
-        edgePaint.setColor(night ? 0x33FFFFFF : 0x14FFFFFF);
+        edgePaint.setColor(night ? 0x40FFFFFF : 0x1FFFFFFF);
         canvas.drawRoundRect(rect, radius, radius, edgePaint);
     }
 
