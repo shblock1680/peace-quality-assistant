@@ -24,6 +24,8 @@ public final class SwipePager {
     private final int currentTab;
     private final View content;
     private final View bar;
+    private boolean startedOnBar;
+    private final int[] barLoc = new int[2];
 
     private float downX;
     private float downY;
@@ -31,6 +33,10 @@ public final class SwipePager {
     private boolean dragging;
     private VelocityTracker tracker;
     private final int slop;
+
+    private float dp(float v) {
+        return v * activity.getResources().getDisplayMetrics().density;
+    }
 
     private SwipePager(Activity activity, int currentTab) {
         this.activity = activity;
@@ -83,6 +89,8 @@ public final class SwipePager {
                 downY = event.getRawY();
                 lastX = downX;
                 dragging = false;
+                bar.getLocationOnScreen(barLoc);
+                startedOnBar = downY >= barLoc[1] - dp(6) && downY <= barLoc[1] + bar.getHeight() + dp(6);
                 if (tracker == null) {
                     tracker = VelocityTracker.obtain();
                 }
@@ -97,7 +105,7 @@ public final class SwipePager {
                 float y = event.getRawY();
                 float dx = x - downX;
                 float dy = y - downY;
-                if (!dragging && Math.abs(dx) > slop && Math.abs(dx) > Math.abs(dy) * 1.3f
+                if (!startedOnBar && !dragging && Math.abs(dx) > slop && Math.abs(dx) > Math.abs(dy) * 1.3f
                     && Math.abs(dx) < content.getWidth() * 0.95f) {
                     dragging = true;
                 }
@@ -115,6 +123,23 @@ public final class SwipePager {
                 break;
             case MotionEvent.ACTION_UP:
             case MotionEvent.ACTION_CANCEL:
+                if (startedOnBar) {
+                    startedOnBar = false;
+                    float barDx = event.getRawX() - downX;
+                    float barVx = 0f;
+                    if (tracker != null) {
+                        tracker.computeCurrentVelocity(1000);
+                        barVx = tracker.getXVelocity();
+                        tracker.recycle();
+                        tracker = null;
+                    }
+                    if (barDx < -dp(40) || barVx < -600) {
+                        GlassNav.next(activity, currentTab);
+                    } else if (barDx > dp(40) || barVx > 600) {
+                        GlassNav.prev(activity, currentTab);
+                    }
+                    break;
+                }
                 if (!dragging) {
                     if (tracker != null) {
                         tracker.recycle();
