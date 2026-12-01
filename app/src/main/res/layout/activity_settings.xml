@@ -26,6 +26,54 @@
             android:text="换个颜色和壁纸，看着舒服点"
             android:textAppearance="@style/MetaText" />
 
+        <!-- 界面风格 -->
+        <com.pubgquality.assistant.GlassCard
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:padding="16dp">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="界面风格"
+                    android:textAppearance="@style/CardTitle" />
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:text="液态玻璃：底部玻璃栏导航；安卓风格：经典顶部按钮 + 外观模式"
+                    android:textAppearance="@style/MetaText" />
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp"
+                    android:orientation="horizontal">
+
+                    <com.pubgquality.assistant.GlassButton
+                        android:id="@+id/btnStyleGlass"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:text="液态玻璃" />
+
+                    <com.pubgquality.assistant.GlassButton
+                        android:id="@+id/btnStyleAndroid"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="10dp"
+                        android:layout_weight="1"
+                        android:text="安卓风格" />
+                </LinearLayout>
+            </LinearLayout>
+        </com.pubgquality.assistant.GlassCard>
         <!-- 主题色 -->
         <com.pubgquality.assistant.GlassCard
             android:layout_width="match_parent"
@@ -56,6 +104,7 @@
 
         <!-- 外观 -->
         <com.pubgquality.assistant.GlassCard
+            android:id="@+id/cardAppearance"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="12dp">

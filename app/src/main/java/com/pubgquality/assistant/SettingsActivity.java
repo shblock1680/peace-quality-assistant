@@ -87,6 +87,13 @@ public class SettingsActivity extends AppCompatActivity {
         splashSwitch.setOnCheckedChangeListener((button, checked) ->
             getSharedPreferences("app", MODE_PRIVATE)
                 .edit().putBoolean("splash_ads", checked).apply());
+        View styleCard = findViewById(R.id.btnStyleGlass);
+        if (styleCard != null) {
+            boolean glass = ThemeUtil.isGlassStyle(this);
+            findViewById(R.id.cardAppearance).setVisibility(glass ? View.GONE : View.VISIBLE);
+            findViewById(R.id.btnStyleGlass).setOnClickListener(v -> applyStyle("glass"));
+            findViewById(R.id.btnStyleAndroid).setOnClickListener(v -> applyStyle("android"));
+        }
         findViewById(R.id.btnClearChats).setOnClickListener(v ->
             GlassDialog.confirm(this, "清除聊天记录", "删除所有会话和聊天记录？无法恢复。", "清除", () -> {
                 ChatStore.clearAll(this);
@@ -286,5 +293,13 @@ public class SettingsActivity extends AppCompatActivity {
 
     private void toast(String message) {
         Toast.makeText(this, message, Toast.LENGTH_SHORT).show();
+    }
+
+    private void applyStyle(String style) {
+        ThemeUtil.setStyle(this, style);
+        toast("已切换为" + ("glass".equals(style) ? "液态玻璃" : "安卓风格"));
+        recreate();
+        startActivity(new Intent(this, MainActivity.class)
+            .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP));
     }
 }

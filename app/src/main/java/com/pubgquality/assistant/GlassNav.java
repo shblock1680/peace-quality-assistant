@@ -23,6 +23,9 @@ public final class GlassNav {
     }
 
     public static void attach(Activity activity, int selected) {
+        if (!ThemeUtil.isGlassStyle(activity)) {
+            return;
+        }
         FrameLayout content = activity.findViewById(android.R.id.content);
         if (content == null || content.findViewById(R.id.glassBar) != null) {
             return;

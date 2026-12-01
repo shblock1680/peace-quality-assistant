@@ -113,6 +113,11 @@ public class MainActivity extends AppCompatActivity {
     private MaterialButton btnEdit;
     private MaterialButton btnLaunchGame;
     private MaterialButton btnTutorial;
+    private MaterialButton btnChat;
+    private MaterialButton btnBrowser;
+    private MaterialButton btnSettings;
+    private View btnColumn;
+    private String appliedStyle;
     private volatile boolean rootAvailable;
     private int appliedTheme;
     private NestedScrollView scrollView;
@@ -159,6 +164,25 @@ public class MainActivity extends AppCompatActivity {
         btnEdit = findViewById(R.id.btnEdit);
         btnLaunchGame = findViewById(R.id.btnLaunchGame);
         btnTutorial = findViewById(R.id.btnTutorial);
+        appliedStyle = ThemeUtil.style(this);
+        btnColumn = findViewById(R.id.btnColumn);
+        btnChat = findViewById(R.id.btnChat);
+        btnBrowser = findViewById(R.id.btnBrowser);
+        btnSettings = findViewById(R.id.btnSettings);
+        boolean glass = ThemeUtil.isGlassStyle(this);
+        if (btnColumn != null) {
+            btnColumn.setVisibility(glass ? View.GONE : View.VISIBLE);
+        }
+        if (btnSettings != null) {
+            btnSettings.setVisibility(glass ? View.GONE : View.VISIBLE);
+            btnSettings.setOnClickListener(v -> startActivity(new Intent(this, SettingsActivity.class)));
+        }
+        if (btnChat != null) {
+            btnChat.setOnClickListener(v -> openChat());
+        }
+        if (btnBrowser != null) {
+            btnBrowser.setOnClickListener(v -> startActivity(new Intent(this, BrowserActivity.class)));
+        }
         GlassNav.attach(this, GlassNav.TAB_HOME);
         SwipePager.install(this, GlassNav.TAB_HOME);
 
@@ -194,6 +218,10 @@ public class MainActivity extends AppCompatActivity {
     @Override
     protected void onResume() {
         super.onResume();
+        if (appliedStyle != null && !appliedStyle.equals(ThemeUtil.style(this))) {
+            recreate();
+            return;
+        }
         if (ThemeUtil.themeRes(this) != appliedTheme) {
             recreate();
             return;

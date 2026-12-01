@@ -14,6 +14,7 @@ public final class ThemeUtil {
     public static final String PREFS = "theme";
     public static final String KEY_ACCENT = "accent";
     public static final String KEY_WALLPAPER = "wallpaper";
+    public static final String KEY_STYLE = "ui_style";
     public static final String KEY_MODE = "appearance_mode";
     public static final String KEY_CARD_OPACITY = "card_opacity";
 
@@ -107,6 +108,19 @@ public final class ThemeUtil {
             default:
                 return R.style.Theme_PUBGQuality;
         }
+    }
+
+    /** 界面风格：glass（液态玻璃，默认）或 android（经典 Material）。 */
+    public static String style(Context context) {
+        return prefs(context).getString(KEY_STYLE, "glass");
+    }
+
+    public static void setStyle(Context context, String style) {
+        prefs(context).edit().putString(KEY_STYLE, style).apply();
+    }
+
+    public static boolean isGlassStyle(Context context) {
+        return !"android".equals(style(context));
     }
 
     public static File wallpaperFile(Context context) {
