@@ -279,3 +279,10 @@
 - 叠加纯 CSS 液态玻璃风格的高光条、内阴影、双层描边
 - 新增 NOTICE 保留 Apache-2.0 版权声明
 - Android 12 及以下仍退回渐变毛玻璃
+
+## v6.1 — 叠加角度高光着色器
+
+- 从 Catalog APK 的 `classes.dex` 中提取 `DefaultHighlightShaderString`（AGSL 常量），
+  在底栏上加一层角度高光（angle=-0.85rad，falloff=2.2，白色 50%）
+- 与 v6.0 的折射+色散组合，接近 Backdrop Catalog 的 Bottom tabs 效果
+- 说明：APK 里的液态玻璃是编译后的 Compose 代码，无法直接复制；可复用的是其中的 AGSL 着色器字符串（Apache-2.0）

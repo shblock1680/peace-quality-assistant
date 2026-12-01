@@ -41,6 +41,8 @@ public class GlassBar extends LinearLayout {
     private final Paint specularPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint circlePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint edgePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint highlightShaderPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private Object highlightShader;
     private final RectF rect = new RectF();
     private final Path clipPath = new Path();
 
@@ -160,6 +162,7 @@ public class GlassBar extends LinearLayout {
             shaderClass.getMethod("setFloatUniform", String.class, Float.TYPE)
                 .invoke(runtimeShader, "chromaticAberration", 1.6f);
             glassPaint.setShader((Shader) runtimeShader);
+            buildHighlightShader();
         } catch (Throwable t) {
             runtimeShader = null;
             glassPaint.setShader(null);
@@ -261,6 +264,35 @@ public class GlassBar extends LinearLayout {
         canvas.drawRoundRect(rect, radius, radius, edgePaint);
     }
 
+    /** 用库里的角度高光着色器，替代单纯的 45° 渐变条。 */
+    private void buildHighlightShader() {
+        if (Build.VERSION.SDK_INT < 33) {
+            return;
+        }
+        try {
+            if (highlightShader == null) {
+                highlightShader = Class.forName("android.graphics.RuntimeShader")
+                    .getConstructor(String.class)
+                    .newInstance(LiquidGlassShaders.HIGHLIGHT);
+            }
+            Class<?> shaderClass = highlightShader.getClass();
+            shaderClass.getMethod("setFloatUniform", String.class, Float.TYPE, Float.TYPE)
+                .invoke(highlightShader, "size", (float) getWidth(), (float) getHeight());
+            shaderClass.getMethod("setFloatUniform", String.class,
+                    Float.TYPE, Float.TYPE, Float.TYPE, Float.TYPE)
+                .invoke(highlightShader, "cornerRadii", dp(28), dp(28), dp(28), dp(28));
+            shaderClass.getMethod("setColorUniform", String.class, Integer.TYPE)
+                .invoke(highlightShader, "color", night ? 0x40FFFFFF : 0x80FFFFFF);
+            shaderClass.getMethod("setFloatUniform", String.class, Float.TYPE)
+                .invoke(highlightShader, "angle", -0.85f);
+            shaderClass.getMethod("setFloatUniform", String.class, Float.TYPE)
+                .invoke(highlightShader, "falloff", 2.2f);
+            highlightShaderPaint.setShader((Shader) highlightShader);
+        } catch (Throwable t) {
+            highlightShader = null;
+            highlightShaderPaint.setShader(null);
+        }
+    }
     private int withAlpha(int color, int alpha) {
         return (color & 0x00FFFFFF) | (alpha << 24);
     }
@@ -284,6 +316,9 @@ public class GlassBar extends LinearLayout {
             canvas.drawRoundRect(rect, radius, radius, highlightPaint);
         }
         drawCssGlass(canvas, radius);
+        if (highlightShaderPaint.getShader() != null) {
+            canvas.drawRoundRect(rect, radius, radius, highlightShaderPaint);
+        }
 
         if (selectedIndex >= 0 && selectedIndex < getChildCount()) {
             View item = getChildAt(selectedIndex);

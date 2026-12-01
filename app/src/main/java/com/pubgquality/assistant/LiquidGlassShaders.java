@@ -128,6 +128,25 @@ public final class LiquidGlassShaders {
             + "    return color;\n"
             + "}\n";
 
+    /** 角度高光（对应 backdrop 的 DefaultHighlightShaderString）。 */
+    public static final String HIGHLIGHT =
+        "uniform float2 size;"
+            + "uniform float4 cornerRadii;"
+            + "layout(color) uniform half4 color;"
+            + "uniform float angle;"
+            + "uniform float falloff;"
+            + ROUNDED_RECT_SDF
+            + "half4 main(float2 coord) {"
+            + "    float2 halfSize = size * 0.5;"
+            + "    float2 centeredCoord = coord - halfSize;"
+            + "    float radius = radiusAt(centeredCoord, cornerRadii);"
+            + "    float gradRadius = min(radius * 1.5, min(halfSize.x, halfSize.y));"
+            + "    float2 grad = gradSdRoundedRect(centeredCoord, halfSize, gradRadius);"
+            + "    float2 normal = float2(cos(angle), sin(angle));"
+            + "    float d = dot(grad, normal);"
+            + "    float intensity = pow(abs(d), falloff);"
+            + "    return color * intensity;"
+            + "}";
     private LiquidGlassShaders() {
     }
 }
