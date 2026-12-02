@@ -592,3 +592,8 @@
 - 代理页新增「扫描二维码订阅」按钮（zxing-android-embedded 4.3.0）
 - 扫码得到链接后自动填入订阅框并立即拉取、解析节点
 - 清单加入 CAMERA 权限，首次扫码由库自动申请
+
+## v11.3 — 对齐 FlClash 的 VpnService 声明
+
+- 对比 FlClash 0.9.5 的清单后修正：`foregroundServiceType="specialUse"`、`PROPERTY_SPECIAL_USE_FGS_SUBTYPE=proxy`、加 `FOREGROUND_SERVICE_SPECIAL_USE` 权限、`exported=false`
+- 目的：修复真机上系统 VPN 授权框闪一下就消失、服务从未启动的问题
