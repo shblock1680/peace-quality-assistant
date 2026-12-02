@@ -25,6 +25,10 @@ public final class GlassDialog {
         int pad = dp(context, 20);
 
         GlassCard card = new GlassCard(context);
+        android.graphics.drawable.GradientDrawable dialogBg = new android.graphics.drawable.GradientDrawable();
+        dialogBg.setColor(0xF2F6F7FB);
+        dialogBg.setCornerRadius(dp(context, 24));
+        card.setBackground(dialogBg);
         LinearLayout box = new LinearLayout(context);
         box.setOrientation(LinearLayout.VERTICAL);
         box.setPadding(pad, pad, pad, pad);
@@ -97,6 +101,10 @@ public final class GlassDialog {
         int pad = dp(context, 20);
 
         GlassCard card = new GlassCard(context);
+        android.graphics.drawable.GradientDrawable dialogBg = new android.graphics.drawable.GradientDrawable();
+        dialogBg.setColor(0xF2F6F7FB);
+        dialogBg.setCornerRadius(dp(context, 24));
+        card.setBackground(dialogBg);
         LinearLayout box = new LinearLayout(context);
         box.setOrientation(LinearLayout.VERTICAL);
         box.setPadding(pad, pad, pad, pad);
@@ -185,6 +193,10 @@ public final class GlassDialog {
         int pad = dp(context, 20);
 
         GlassCard card = new GlassCard(context);
+        android.graphics.drawable.GradientDrawable dialogBg = new android.graphics.drawable.GradientDrawable();
+        dialogBg.setColor(0xF2F6F7FB);
+        dialogBg.setCornerRadius(dp(context, 24));
+        card.setBackground(dialogBg);
         LinearLayout box = new LinearLayout(context);
         box.setOrientation(LinearLayout.VERTICAL);
         box.setPadding(pad, pad, pad, pad);
@@ -291,6 +303,10 @@ public final class GlassDialog {
         int pad = dp(context, 20);
 
         GlassCard card = new GlassCard(context);
+        android.graphics.drawable.GradientDrawable dialogBg = new android.graphics.drawable.GradientDrawable();
+        dialogBg.setColor(0xF2F6F7FB);
+        dialogBg.setCornerRadius(dp(context, 24));
+        card.setBackground(dialogBg);
         LinearLayout box = new LinearLayout(context);
         box.setOrientation(LinearLayout.VERTICAL);
         box.setPadding(pad, pad, pad, pad);

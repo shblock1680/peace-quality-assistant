@@ -136,9 +136,21 @@ public class ProxyActivity extends AppCompatActivity {
         toast("正在测速…");
         new Thread(() -> {
             final int[] delays = new int[nodes.size()];
+            java.util.concurrent.ExecutorService pool = java.util.concurrent.Executors.newFixedThreadPool(16);
+            java.util.List<java.util.concurrent.Future<?>> futures = new java.util.ArrayList<>();
             for (int i = 0; i < nodes.size(); i++) {
-                delays[i] = ping(nodes.get(i));
+                final int index = i;
+                futures.add(pool.submit(() -> {
+                    delays[index] = ping(nodes.get(index));
+                }));
             }
+            for (java.util.concurrent.Future<?> future : futures) {
+                try {
+                    future.get();
+                } catch (Throwable ignored) {
+                }
+            }
+            pool.shutdownNow();
             runOnUiThread(() -> presentNodes(nodes, delays, nodeStatus));
         }, "node-ping").start();
     }
