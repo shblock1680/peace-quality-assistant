@@ -15,6 +15,7 @@ public class ProxyActivity extends AppCompatActivity {
 
     private boolean pendingVpn;
     private androidx.activity.result.ActivityResultLauncher<com.journeyapps.barcodescanner.ScanOptions> scanLauncher;
+    private androidx.activity.result.ActivityResultLauncher<Intent> vpnLauncher;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -24,7 +25,17 @@ public class ProxyActivity extends AppCompatActivity {
             DynamicColors.applyToActivityIfAvailable(this);
         }
         setContentView(R.layout.activity_proxy);
-        scanLauncher = registerForActivityResult(new com.journeyapps.barcodescanner.ScanContract(), result -> {
+        vpnLauncher = registerForActivityResult(
+            new androidx.activity.result.contract.ActivityResultContracts.StartActivityForResult(),
+            result -> {
+                // FlClash 的做法：不依赖 resultCode，授权后直接检查 prepare 结果
+                if (VpnService.prepare(getApplicationContext()) == null) {
+                    startVpn();
+                } else {
+                    pendingVpn = false;
+                    toast("已取消 VPN 授权");
+                }
+            });        scanLauncher = registerForActivityResult(new com.journeyapps.barcodescanner.ScanContract(), result -> {
             if (result == null || result.getContents() == null) {
                 return;
             }
@@ -73,12 +84,10 @@ public class ProxyActivity extends AppCompatActivity {
                 toast("请先拉取订阅，再开启 VPN");
                 return;
             }
-            Intent prepare = VpnService.prepare(this);
+            Intent prepare = VpnService.prepare(getApplicationContext());
             if (prepare != null) {
                 pendingVpn = true;
-                toast("请在弹出的系统窗口中允许 VPN");
-                startActivity(prepare);
-                pollVpnConsent();
+                vpnLauncher.launch(prepare);
             } else {
                 startVpn();
             }
@@ -108,28 +117,6 @@ public class ProxyActivity extends AppCompatActivity {
         String nodes = ThemeUtil.nodes(this);
         subStatus.setText(nodes.isEmpty() ? "当前：未导入订阅"
             : "当前：已导入 " + nodes.split("\n").length + " 个节点");
-    }
-
-    /** 同意对话框可能是独立窗口，onResume 不一定触发，这里轮询授权结果。 */
-    private void pollVpnConsent() {
-        final android.os.Handler handler = new android.os.Handler(getMainLooper());
-        handler.postDelayed(new Runnable() {
-            int tries;
-
-            @Override
-            public void run() {
-                if (VpnService.prepare(ProxyActivity.this) == null) {
-                    startVpn();
-                    return;
-                }
-                if (++tries < 120) {
-                    handler.postDelayed(this, 500);
-                } else {
-                    toast("未授予 VPN 权限，无法开启代理");
-                    pendingVpn = false;
-                }
-            }
-        }, 700);
     }
 
     private void startVpn() {

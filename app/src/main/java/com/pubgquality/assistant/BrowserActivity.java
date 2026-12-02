@@ -57,6 +57,11 @@ public class BrowserActivity extends AppCompatActivity {
         homeView = findViewById(R.id.homeView);
         webViewContainer = findViewById(R.id.webViewContainer);
 
+        String initialUrl = getIntent() == null ? null : getIntent().getStringExtra("url");
+
+        if (initialUrl != null && !initialUrl.isEmpty()) {
+            webView.post(() -> load(initialUrl));
+        }
         MaterialButton btnSearch = findViewById(R.id.btnSearch);
         MaterialButton btnBack = findViewById(R.id.btnBack);
         MaterialButton btnHome = findViewById(R.id.btnHome);

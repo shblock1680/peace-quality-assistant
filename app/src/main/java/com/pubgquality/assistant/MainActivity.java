@@ -175,6 +175,11 @@ public class MainActivity extends AppCompatActivity {
         btnEdit = findViewById(R.id.btnEdit);
         btnLaunchGame = findViewById(R.id.btnLaunchGame);
         btnTutorial = findViewById(R.id.btnTutorial);
+        findViewById(R.id.githubLink).setOnClickListener(v -> {
+            android.content.Intent browser = new android.content.Intent(this, BrowserActivity.class);
+            browser.putExtra("url", "https://github.com/shblock1680/peace-quality-assistant");
+            startActivity(browser);
+        });
         appliedStyle = ThemeUtil.style(this);
         btnColumn = findViewById(R.id.btnColumn);
         btnChat = findViewById(R.id.btnChat);
@@ -330,18 +335,19 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private static final TourStep[] TOUR_STEPS = {
+        new TourStep(R.id.tabHome, "五栏导航",
+            "底部这条玻璃栏有首页、浏览器、AI、设置、代理五格，点哪格去哪页，也可以左右滑动切换。"),
+        new TourStep(R.id.btnPermission, "第一步：拿权限",
+            "请求 Shizuku 权限（或 root）才能写游戏配置。没有 Shizuku 可以点下面的“查看教程”看视频。"),
+        new TourStep(R.id.btnApplyUnlock, "提升画质 / 帧率",
+            "一键写入画质与帧率配置；写之前请完全退出游戏。想改参数就用“自定义编辑”。"),
         new TourStep(R.id.tabAi, "AI 助手",
-            "左上角这个「AI」是对话入口：配好 API Key 后点它就能聊天，还能切纯聊天 / Agent。"),
-        new TourStep(R.id.tabBrowser, "内置浏览器",
-            "AI 下面的「浏览器」：首页是搜索框，能搜网页，也能下载文件并管理下载任务。"),
-        new TourStep(R.id.cardGame, "目标游戏",
-            "自动识别你装的和平精英 / PUBGM 各服，点「启动游戏」可以直接启动。"),
-        new TourStep(R.id.btnApplyUnlock, "一键提升画面",
-            "把实测有效的画质 / 帧率配置写进游戏。写之前请先完全退出游戏。"),
+            "配好 API Key 后可以聊天，能切“纯聊天”和“Agent（可读写文件、执行命令）”，支持扫描模型列表。"),
+        new TourStep(R.id.tabProxy, "代理 / VPN",
+            "粘贴订阅链接或直接扫码导入，选节点时能看到延迟颜色（绿<200ms、蓝<500ms、红更慢），然后开启全局 VPN。"),
         new TourStep(R.id.tabSettings, "设置",
-            "右上角「设置」里有主题色、壁纸、深浅模式、AI 接口配置和下载管理入口。"),
+            "界面风格（液态玻璃 / 安卓 / 经典）、主题色、壁纸、AI 接口、下载管理与检查更新都在这里。"),
     };
-
     private void maybeShowTour() {
         if (Onboarding.isDone(this) || tourOverlay != null) {
             return;

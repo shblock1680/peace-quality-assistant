@@ -597,3 +597,9 @@
 
 - 对比 FlClash 0.9.5 的清单后修正：`foregroundServiceType="specialUse"`、`PROPERTY_SPECIAL_USE_FGS_SUBTYPE=proxy`、加 `FOREGROUND_SERVICE_SPECIAL_USE` 权限、`exported=false`
 - 目的：修复真机上系统 VPN 授权框闪一下就消失、服务从未启动的问题
+
+## v12.8 — 新引导 + GitHub 入口
+
+- 重写新手引导（6 步）：五栏导航、Shizuku 权限、画质注入、AI 助手、代理/VPN、设置
+- 主界面副标题下新增仓库地址 `github.com/shblock1680/peace-quality-assistant`，点击用内置浏览器打开
+- 检查更新改为语义版本比较：只有线上版本高于本机版本时才弹窗，避免装新版后仍提示旧版

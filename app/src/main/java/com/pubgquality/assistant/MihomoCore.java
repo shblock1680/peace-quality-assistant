@@ -33,25 +33,18 @@ public final class MihomoCore {
 
     /** 首次运行时把 assets 里的 gz 解压成可执行文件。 */
     public static File ensureBinary(Context context) throws Exception {
+        // 直接用打包的 libmihomo.so（nativeLibraryDir 可执行），避免 app data 目录 noexec
+        File lib = new File(context.getApplicationInfo().nativeLibraryDir, "libmihomo.so");
+        if (lib.exists() && lib.length() > 1024 * 1024) {
+            return lib;
+        }
+        // 兜底：从 assets 解压（老版本路径）
         File bin = new File(context.getFilesDir(), "mihomo");
-        if (bin.exists() && bin.length() > 0) {
+        if (bin.exists() && bin.length() > 1024 * 1024) {
             return bin;
         }
-        String abi = abiTag();
-        String assetName = "mihomo/" + ("x86_64".equals(abi) || "x86".equals(abi) ? "mihomo-x86_64" : "mihomo-" + abi) + ".gz";
-        try (GZIPInputStream in = new GZIPInputStream(context.getAssets().open(assetName));
-             FileOutputStream out = new FileOutputStream(bin)) {
-            byte[] buffer = new byte[1024 * 128];
-            int read;
-            while ((read = in.read(buffer)) > 0) {
-                out.write(buffer, 0, read);
-            }
-        }
-        //noinspection ResultOfMethodCallIgnored
-        bin.setExecutable(true, false);
-        return bin;
+        throw new IllegalStateException("找不到 mihomo 内核（" + context.getApplicationInfo().nativeLibraryDir + "）");
     }
-
     public static synchronized boolean running() {
         return process != null && process.isAlive();
     }
@@ -69,14 +62,23 @@ public final class MihomoCore {
         sb.append("mode: rule\n");
         sb.append("log-level: info\n");
         sb.append("external-controller: 127.0.0.1:9090\n");
-        sb.append("tun:\n");
+        sb.append("geo-auto-update: false\n");
+        sb.append("geodata-mode: true\n");
+        if (tunFd >= 0) {
+            sb.append("tun:\n");
+            sb.append("  enable: true\n");
+            sb.append("  file-descriptor: ").append(tunFd).append('\n');
+            sb.append("  stack: system\n");
+            sb.append("  auto-route: false\n");
+            sb.append("  auto-detect-interface: false\n");
+        }        sb.append("dns:\n");
         sb.append("  enable: true\n");
-        sb.append("  file-descriptor: ").append(tunFd).append('\n');
-        sb.append("  stack: system\n");
-        sb.append("  auto-route: false\n");
-        sb.append("  auto-detect-interface: false\n");
-        sb.append("  dns-hijack:\n    - any:53\n");
-        sb.append("dns:\n  enable: true\n  listen: 0.0.0.0:1053\n  ipv6: false\n");
+        sb.append("  listen: 127.0.0.1:1053\n");
+        sb.append("  ipv6: false\n");
+        sb.append("  enhanced-mode: fake-ip\n");
+        sb.append("  fake-ip-range: 198.18.0.1/16\n");
+        sb.append("  nameserver:\n    - 223.5.5.5\n    - 119.29.29.29\n");
+        sb.append("  fallback:\n    - 8.8.8.8\n    - 1.1.1.1\n");
         sb.append('\n');
         sb.append(sanitizeSubscription(rawYaml, nodeName));
         try (FileOutputStream out = new FileOutputStream(config)) {
@@ -142,7 +144,7 @@ public final class MihomoCore {
         if (names.isEmpty()) {
             sb.append("      - DIRECT\n");
         }
-        sb.append("\nrules:\n  - MATCH,SELECT\n");
+        sb.append("\nrules:\n  - DST-PORT,53,DIRECT\n  - MATCH,SELECT\n");
         return sb.toString();
     }
 
@@ -172,7 +174,25 @@ public final class MihomoCore {
         return value;
     }
 
-    public static synchronized boolean start(Context context, File config) throws Exception {
+    /** 复制内置 geoip 数据，避免 mihomo 启动时联网下载卡住。 */
+    private static void ensureGeodata(Context context) {
+        File db = new File(context.getFilesDir(), "geoip.metadb");
+        if (db.exists() && db.length() > 1024 * 1024) {
+            return;
+        }
+        try (java.io.InputStream in = context.getAssets().open("geoip.metadb");
+             FileOutputStream out = new FileOutputStream(db)) {
+            byte[] buffer = new byte[64 * 1024];
+            int read;
+            while ((read = in.read(buffer)) > 0) {
+                out.write(buffer, 0, read);
+            }
+        } catch (Throwable ignored) {
+        }
+    }
+
+    public static synchronized boolean start(final Context context, File config) throws Exception {
+        ensureGeodata(context);
         if (running()) {
             return true;
         }
@@ -192,6 +212,13 @@ public final class MihomoCore {
                         if (LOG.size() > 200) {
                             LOG.remove(0);
                         }
+                    }
+                    try {
+                        java.io.FileOutputStream logOut = new java.io.FileOutputStream(
+                            new File(context.getFilesDir(), "mihomo.log"), true);
+                        logOut.write((line + "\n").getBytes("UTF-8"));
+                        logOut.close();
+                    } catch (Throwable ignored) {
                     }
                 }
             } catch (Throwable ignored) {

@@ -63,7 +63,8 @@ public final class UpdateChecker {
                 if (tag.isEmpty() || apkUrl == null) {
                     return;
                 }
-                if (tag.equals(ThemeUtil.lastSeenTag(app))) {
+                String current = app.getPackageManager().getPackageInfo(app.getPackageName(), 0).versionName;
+                if (compareVersions(tag, current) <= 0 || tag.equals(ThemeUtil.lastSeenTag(app))) {
                     return;
                 }
                 final String finalTag = tag;
@@ -95,6 +96,37 @@ public final class UpdateChecker {
 
     public static void setCurrentActivity(android.app.Activity activity) {
         currentActivity = activity;
+    }
+
+    /** 比较 "v1.2.3" 与 "1.2.3"，返回 >0 表示 remote 更新。 */
+    private static int compareVersions(String remoteTag, String localVersion) {
+        int[] a = parseVersion(remoteTag);
+        int[] b = parseVersion(localVersion);
+        for (int i = 0; i < Math.max(a.length, b.length); i++) {
+            int x = i < a.length ? a[i] : 0;
+            int y = i < b.length ? b[i] : 0;
+            if (x != y) {
+                return x - y;
+            }
+        }
+        return 0;
+    }
+
+    private static int[] parseVersion(String text) {
+        if (text == null) {
+            return new int[0];
+        }
+        String cleaned = text.trim().replaceFirst("^[vV]", "");
+        String[] parts = cleaned.split("[^0-9]+");
+        int[] result = new int[parts.length];
+        for (int i = 0; i < parts.length; i++) {
+            try {
+                result[i] = Integer.parseInt(parts[i]);
+            } catch (Throwable ignored) {
+                result[i] = 0;
+            }
+        }
+        return result;
     }
 
     private static String trim(String text, int max) {

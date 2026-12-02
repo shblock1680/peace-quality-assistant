@@ -44,7 +44,12 @@ public class MihomoVpnService extends VpnService {
             stopSelf();
             return START_NOT_STICKY;
         }
-        startForeground(NOTIF_ID, buildNotification("正在启动 mihomo…"));
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            startForeground(NOTIF_ID, buildNotification("正在启动 mihomo…"),
+                android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE);
+        } else {
+            startForeground(NOTIF_ID, buildNotification("正在启动 mihomo…"));
+        }
         if (tun != null) {
             return START_STICKY;
         }
@@ -60,6 +65,11 @@ public class MihomoVpnService extends VpnService {
             builder.addAddress("172.19.0.1", 30);
             builder.addDnsServer("1.1.1.1");
             builder.addRoute("0.0.0.0", 0);
+            // 自己的进程（mihomo）不走 VPN，否则它解析节点/连上游会绕回自身
+            try {
+                builder.addDisallowedApplication(getPackageName());
+            } catch (Throwable ignored) {
+            }
             builder.setMtu(1500);
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
                 builder.setMetered(false);
@@ -79,9 +89,30 @@ public class MihomoVpnService extends VpnService {
             String node = ThemeUtil.activeNode(this);
             ProxyConfig.Node active = ProxyConfig.Node.parse(node);
             String nodeName = active == null ? "" : active.name;
-            File config = MihomoCore.writeConfig(this, raw, nodeName, tun.getFd());
+            // mihomo 只跑本地 7890（不接管 TUN，避免读 packages.xml 权限问题）
+            File config = MihomoCore.writeConfig(this, raw, nodeName, -1);
             boolean ok = MihomoCore.start(this, config);
-            updateNotification(ok ? "mihomo 已启动" : "mihomo 启动失败");
+            // hev-socks5-tunnel：把 TUN 里的流量转给 7890
+            if (ok) {
+                File hevConfig = new File(getFilesDir(), "hev.yaml");
+                String hevYaml = "tunnel:\n"
+                    + "  mtu: 8500\n"
+                    + "  ipv4: 172.19.0.1\n"
+                    + "socks5:\n"
+                    + "  port: 7890\n"
+                    + "  address: 127.0.0.1\n"
+                    + "  udp: udp\n"
+                    + "misc:\n"
+                    + "  log-level: info\n";
+                try (java.io.FileOutputStream out = new java.io.FileOutputStream(hevConfig)) {
+                    out.write(hevYaml.getBytes("UTF-8"));
+                }
+                boolean bridged = hev.htproxy.TProxyService.TProxyStartService(
+                    hevConfig.getAbsolutePath(), tun.getFd());
+                if (!bridged) {
+                    ok = false;
+                }
+            }            updateNotification(ok ? "mihomo 已启动" : "mihomo 启动失败");
             if (!ok) {
                 stopTunnel();
                 stopSelf();
@@ -94,6 +125,10 @@ public class MihomoVpnService extends VpnService {
     }
 
     private void stopTunnel() {
+        try {
+            hev.htproxy.TProxyService.TProxyStopService();
+        } catch (Throwable ignored) {
+        }
         MihomoCore.stop();
         if (tun != null) {
             try {
