@@ -9,6 +9,7 @@ import android.view.ViewGroup;
 import android.view.Window;
 import android.view.WindowManager;
 import android.widget.LinearLayout;
+import android.widget.ScrollView;
 import android.widget.TextView;
 
 /** 液态玻璃风格的确认对话框（替换 MaterialAlertDialog 的简单确认场景）。 */
@@ -171,6 +172,116 @@ public final class GlassDialog {
         }
     }
 
+
+    public interface OnPick {
+        void onPick(int index);
+    }
+
+    /** 液态玻璃列表弹窗：radio=true 显示单选圆点；neutral 可为空。 */
+    public static void list(Context context, String title, String[] items, int checked,
+                            boolean radio, String neutral, Runnable onNeutral, OnPick onPick) {
+        final Dialog dialog = new Dialog(context);
+        dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
+        int pad = dp(context, 20);
+
+        GlassCard card = new GlassCard(context);
+        LinearLayout box = new LinearLayout(context);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setPadding(pad, pad, pad, pad);
+        card.addView(box);
+
+        TextView titleView = new TextView(context);
+        titleView.setText(title);
+        titleView.setTextSize(17);
+        titleView.setTypeface(null, android.graphics.Typeface.BOLD);
+        titleView.setTextColor(color(context, "colorOnSurface", 0xFF1B1B1F));
+        box.addView(titleView);
+
+        ScrollView scroll = new ScrollView(context);
+        LinearLayout.LayoutParams scrollLp = new LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f);
+        scrollLp.topMargin = dp(context, 8);
+        scrollLp.bottomMargin = dp(context, 8);
+        LinearLayout list = new LinearLayout(context);
+        list.setOrientation(LinearLayout.VERTICAL);
+        scroll.addView(list);
+        box.addView(scroll, scrollLp);
+
+        for (int i = 0; i < items.length; i++) {
+            final int index = i;
+            LinearLayout row = new LinearLayout(context);
+            row.setOrientation(LinearLayout.HORIZONTAL);
+            row.setGravity(android.view.Gravity.CENTER_VERTICAL);
+            row.setPadding(dp(context, 4), dp(context, 10), dp(context, 4), dp(context, 10));
+            row.setBackgroundColor(0x00000000);
+            if (radio) {
+                android.widget.RadioButton dot = new android.widget.RadioButton(context);
+                dot.setChecked(i == checked);
+                dot.setClickable(false);
+                dot.setFocusable(false);
+                row.addView(dot);
+            }
+            TextView label = new TextView(context);
+            label.setText(items[i]);
+            label.setTextSize(14);
+            label.setTextColor(color(context, "colorOnSurface", 0xFF1B1B1F));
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            label.setLayoutParams(lp);
+            row.addView(label);
+            row.setOnClickListener(v -> {
+                dialog.dismiss();
+                if (onPick != null) {
+                    onPick.onPick(index);
+                }
+            });
+            list.addView(row);
+        }
+
+        LinearLayout actions = new LinearLayout(context);
+        actions.setGravity(android.view.Gravity.END);
+        LinearLayout.LayoutParams actionsLp = new LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        actionsLp.topMargin = dp(context, 8);
+        box.addView(actions, actionsLp);
+
+        if (neutral != null && onNeutral != null) {
+            GlassButton extra = new GlassButton(context);
+            extra.setText(neutral);
+            extra.setAllCaps(false);
+            extra.setOnClickListener(v -> {
+                dialog.dismiss();
+                onNeutral.run();
+            });
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            lp.setMarginEnd(dp(context, 10));
+            actions.addView(extra, lp);
+        }
+        GlassButton cancel = new GlassButton(context);
+        cancel.setText("取消");
+        cancel.setAllCaps(false);
+        cancel.setOnClickListener(v -> dialog.dismiss());
+        actions.addView(cancel, new LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+        dialog.setContentView(card);
+        Window window = dialog.getWindow();
+        if (window != null) {
+            window.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
+            window.setLayout(WindowManager.LayoutParams.MATCH_PARENT,
+                WindowManager.LayoutParams.WRAP_CONTENT);
+            window.addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);
+            WindowManager.LayoutParams params = window.getAttributes();
+            params.dimAmount = 0.45f;
+            window.setAttributes(params);
+        }
+        dialog.show();
+        if (window != null) {
+            window.setLayout(Math.round(context.getResources().getDisplayMetrics().widthPixels * 0.9f),
+                WindowManager.LayoutParams.WRAP_CONTENT);
+        }
+    }
     private static int dp(Context context, float v) {
         return Math.round(v * context.getResources().getDisplayMetrics().density);
     }

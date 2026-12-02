@@ -201,31 +201,21 @@ public class ChatActivity extends AppCompatActivity {
                 checked = i;
             }
         }
-        new com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
-            .setTitle("切换会话（" + sessions.size() + "）")
-            .setSingleChoiceItems(titles, checked, (dialog, which) -> {
-                dialog.dismiss();
-                sessionActions(sessions.get(which));
-            })
-            .setNeutralButton("新会话", (dialog, which) -> startNewChat())
-            .setNegativeButton("取消", null)
-            .show();
+        GlassDialog.list(this, "切换会话（" + sessions.size() + "）", titles, checked, true,
+            "新会话", this::startNewChat, which -> sessionActions(sessions.get(which)));
     }
 
     /** 选中某个会话后：打开 / 删除。 */
     private void sessionActions(final ChatStore.Session session) {
-        new com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
-            .setTitle(session.title)
-            .setItems(new String[]{"打开", "删除该会话"}, (dialog, which) -> {
+        GlassDialog.list(this, session.title, new String[]{"打开", "删除该会话"}, -1, false,
+            null, null, which -> {
                 if (which == 0) {
                     ChatStore.setCurrent(this, session.id);
                     loadSession(session.id);
                 } else {
                     confirmDeleteSession(session);
                 }
-            })
-            .setNegativeButton("取消", null)
-            .show();
+            });
     }
 
     private void confirmDeleteSession(final ChatStore.Session session) {
@@ -261,18 +251,13 @@ public class ChatActivity extends AppCompatActivity {
     private void chooseWorkspace() {
         String[] items = {"纯聊天（只对话，不碰手机）", "Agent（可读写文件 / 执行命令 / 改设置）"};
         int checked = agentMode() ? 1 : 0;
-        new com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
-            .setTitle("工作区")
-            .setSingleChoiceItems(items, checked, (dialog, which) -> {
-                AiPrefs.setMode(this, which == 1 ? MODE_AGENT : MODE_CHAT);
-                dialog.dismiss();
-                refreshWorkspace();
-                addBubble(which == 1
-                    ? "已切到 Agent 模式：我会调用工具操作手机，每一步都会显示在对话里。"
-                    : "已切到纯聊天模式：只对话，不调用任何工具。", false);
-            })
-            .setNegativeButton("取消", null)
-            .show();
+        GlassDialog.list(this, "工作区", items, checked, true, null, null, which -> {
+            AiPrefs.setMode(this, which == 1 ? MODE_AGENT : MODE_CHAT);
+            refreshWorkspace();
+            addBubble(which == 1
+                ? "已切到 Agent 模式：我会调用工具操作手机，每一步都会显示在对话里。"
+                : "已切到纯聊天模式：只对话，不调用任何工具。", false);
+        });
     }
 
     // -------------------------------------------------------------- 发送
@@ -565,17 +550,13 @@ public class ChatActivity extends AppCompatActivity {
     private void showModelPicker(List<String> models) {
         String[] items = models.toArray(new String[0]);
         int checked = models.indexOf(AiPrefs.model(this));
-        new com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
-            .setTitle("选择模型（共 " + items.length + " 个）")
-            .setSingleChoiceItems(items, checked < 0 ? -1 : checked, (dialog, which) -> {
+        GlassDialog.list(this, "选择模型（共 " + items.length + " 个）", items,
+            checked < 0 ? -1 : checked, true, null, null, which -> {
                 String picked = items[which];
                 AiPrefs.save(this, AiPrefs.url(this), AiPrefs.apiKey(this), picked);
                 aiStatus.setText(picked);
-                dialog.dismiss();
                 addBubble("已切换模型：" + picked, false);
-            })
-            .setNegativeButton("取消", null)
-            .show();
+            });
     }
 
     // ---------------------------------------------------------------- UI

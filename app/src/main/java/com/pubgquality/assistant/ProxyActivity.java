@@ -137,16 +137,12 @@ public class ProxyActivity extends AppCompatActivity {
         for (int i = 0; i < nodes.size(); i++) {
             labels[i] = nodes.get(i).label();
         }
-        new androidx.appcompat.app.AlertDialog.Builder(this)
-            .setTitle("选择节点（" + nodes.size() + "）")
-            .setItems(labels, (dialog, which) -> {
-                ProxyConfig.Node node = nodes.get(which);
-                ThemeUtil.setActiveNode(this, node.serialize());
-                nodeStatus.setText("当前节点：" + node.label());
-                toast("已选择：" + node.name);
-            })
-            .setNegativeButton("取消", null)
-            .show();
+        GlassDialog.list(this, "选择节点（" + nodes.size() + "）", labels, -1, true, null, null, which -> {
+            ProxyConfig.Node node = nodes.get(which);
+            ThemeUtil.setActiveNode(this, node.serialize());
+            nodeStatus.setText("当前节点：" + node.label());
+            toast("已选择：" + node.name);
+        });
     }
 
     private void toast(String text) {
