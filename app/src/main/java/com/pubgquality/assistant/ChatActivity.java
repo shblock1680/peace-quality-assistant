@@ -68,6 +68,7 @@ public class ChatActivity extends AppCompatActivity {
 
         GlassNav.attach(this, GlassNav.TAB_AI);
         SwipePager.install(this, GlassNav.TAB_AI);
+
         if (ThemeUtil.isGlassStyle(this)) {
             android.view.View bottomBar = findViewById(R.id.chatBottomBar);
             if (bottomBar != null) {
@@ -77,6 +78,16 @@ public class ChatActivity extends AppCompatActivity {
             }
         }
         messages = findViewById(R.id.messages);
+        if (DemoMode.isDemo(this)) {
+            // 等 onCreate 里其它控件初始化完成再插入演示对话
+            messages.postDelayed(() -> {
+                if (messages.getChildCount() == 0) {
+                    addBubble("帮我把和平精英的画质拉到最高，帧率也提一下。", true);
+                    addBubble("可以。我会通过 Shizuku 写入画质与帧率配置：画质上限 4、8 档帧率索引 8、MSAA 4 倍，写之前请先完全退出游戏。", false);
+                    addBubble("已经帮你切换完成，进游戏就能看到效果。", false);
+                }
+            }, 700);
+        }
         chatScroll = findViewById(R.id.chatScroll);
         input = findViewById(R.id.input);
         btnSend = findViewById(R.id.btnSend);
@@ -103,6 +114,11 @@ public class ChatActivity extends AppCompatActivity {
         refreshStatus();
         ChatStore.migrateLegacy(this);
         sessionId = ChatStore.current(this);
+        if (DemoMode.isDemo(this) && sessionId != null && ChatStore.load(this, sessionId).length() == 0) {
+            ChatStore.append(this, sessionId, "user", "帮我把和平精英的画质拉到最高，帧率也提一下。");
+            ChatStore.append(this, sessionId, "assistant", "可以。我会通过 Shizuku 写入画质与帧率配置：画质上限 4、8 档帧率索引 8、MSAA 4 倍，写之前请先完全退出游戏。");
+            ChatStore.append(this, sessionId, "assistant", "已经帮你写入完成，进游戏就能看到效果。");
+        }
         if (sessionId == null) {
             sessionId = ChatStore.create(this);
         }

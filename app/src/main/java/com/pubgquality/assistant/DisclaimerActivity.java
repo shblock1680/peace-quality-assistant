@@ -45,7 +45,7 @@ public class DisclaimerActivity extends AppCompatActivity {
 
         agree.setOnClickListener(v -> {
             ThemeUtil.setDisclaimerAccepted(this, true);
-            startActivity(new Intent(this, MainActivity.class));
+            startActivity(new Intent(this, AuthModeActivity.class));
             finish();
         });
 

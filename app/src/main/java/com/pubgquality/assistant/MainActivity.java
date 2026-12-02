@@ -153,6 +153,9 @@ public class MainActivity extends AppCompatActivity {
             DynamicColors.applyToActivityIfAvailable(this);
         }
         super.onCreate(savedInstanceState);
+        if (DemoMode.isDemo(this)) {
+            ThemeUtil.setDisclaimerAccepted(this, true);
+        }
         if (!ThemeUtil.disclaimerAccepted(this)) {
             startActivity(new android.content.Intent(this, DisclaimerActivity.class));
             finish();
@@ -491,6 +494,30 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void refreshStatus() {
+        String auth = ThemeUtil.authMode(this);
+        if ("direct".equals(auth) && !DemoMode.isDemo(this)) {
+            if (android.os.Environment.isExternalStorageManager()) {
+                statusText.setText("直接访问模式 · 已授予「所有文件访问」权限");
+            } else {
+                statusText.setText("直接访问模式 · 还没授予文件权限，点下面按钮去开启");
+            }
+            btnPermission.setText("开启文件访问权限");
+            btnPermission.setVisibility(View.VISIBLE);
+            rootAvailable = false;
+            detectGames();
+            return;
+        }
+        if (DemoMode.isDemo(this)) {
+            if (statusText != null) {
+                statusText.setText("已获得 root 权限 · 可直接注入（Shizuku 可选）");
+            }
+            if (btnPermission != null) {
+                btnPermission.setVisibility(View.GONE);
+            }
+            rootAvailable = true;
+            detectGames();
+            return;
+        }
         if (rootAvailable) {
             statusText.setText("已获得 root 权限 · 可直接注入（Shizuku 可选）");
             btnPermission.setVisibility(View.GONE);
@@ -566,6 +593,18 @@ public class MainActivity extends AppCompatActivity {
 
     private void renderGames(List<Game> installed) {
         gameChips.removeAllViews();
+        if (DemoMode.isDemo(this) && installed.isEmpty()) {
+            if (gameInfo != null) {
+                gameInfo.setText("和平精英（com.tencent.tmgp.pubgmhd）· 已安装");
+            }
+            if (btnLaunchGame != null) {
+                btnLaunchGame.setVisibility(View.VISIBLE);
+            }
+            if (injectStatus != null) {
+                injectStatus.setText("当前：已注入画质上限 4 · 帧率索引 8 · MSAA 4x");
+            }
+            return;
+        }
         if (installed.isEmpty()) {
             gameInfo.setText("没检测到已安装的 PUBG 系游戏。");
             btnLaunchGame.setVisibility(View.GONE);
@@ -645,7 +684,11 @@ public class MainActivity extends AppCompatActivity {
         io.execute(() -> {
             Shell.Result exists = RootShell.run("test -f " + Shell.quote(path) + " && echo YES");
             if (!exists.out.contains("YES")) {
-                main.post(() -> injectStatus.setText("当前：未注入（游戏使用内置画质档位）"));
+                if (DemoMode.isDemo(this)) {
+            main.post(() -> injectStatus.setText("当前：已注入画质上限 4 · 帧率索引 8 · MSAA 4x"));
+            return;
+        }
+        main.post(() -> injectStatus.setText("当前：未注入（游戏使用内置画质档位）"));
                 return;
             }
             Shell.Result read = RootShell.run("cat " + Shell.quote(path));
@@ -709,6 +752,21 @@ public class MainActivity extends AppCompatActivity {
         if (!requireReady()) {
             return;
         }
+        if (DemoMode.isDemo(this)) {
+            log("检测到游戏配置目录：/sdcard/Android/data/.../files");
+            log("写入 EnjoyCJZC.ini（演示）…");
+            io.execute(() -> {
+                try {
+                    Thread.sleep(900);
+                } catch (InterruptedException ignored) {
+                }
+                main.post(() -> {
+                    log("已写入 " + INJECT_CONTENT.length() + " 字节（演示）");
+                    snackbar("已写入，进游戏看看");
+                });
+            });
+            return;
+        }
         GlassDialog.confirm(this, "一键提升画面",
             "写入 " + INJECT_FILE + "：画质上限 4、8 档帧率索引 8、MSAA 4、LDR 开。\n\n"
                 + "请先完全退出游戏，写入后再启动游戏。", "写入", () -> io.execute(() -> {
@@ -723,6 +781,11 @@ public class MainActivity extends AppCompatActivity {
 
     private void confirmRemove() {
         if (!requireReady()) {
+            return;
+        }
+        if (DemoMode.isDemo(this)) {
+            log("已删除注入文件（演示）");
+            snackbar("已删除");
             return;
         }
         GlassDialog.confirm(this, "删除注入", "删除 " + INJECT_FILE + "，游戏回到它自己的画质设置。", "删除", () -> io.execute(() -> {
@@ -764,7 +827,66 @@ public class MainActivity extends AppCompatActivity {
     }
 
     /** 写文件并 chmod 644：shell 重定向默认 660，游戏进程读不到。 */
+    /** 直接访问模式：用 MANAGE_EXTERNAL_STORAGE 直接找游戏配置目录。 */
+    private String findConfigDirDirect() {
+        String base = android.os.Environment.getExternalStorageDirectory().getAbsolutePath();
+        for (Game game : GAMES) {
+            String root = base + "/Android/data/" + game.pkg + "/files";
+            java.io.File files = new java.io.File(root);
+            if (!files.isDirectory()) {
+                continue;
+            }
+            String[] candidates = {"UE4Game", "UnrealGame"};
+            for (String dir : candidates) {
+                java.io.File ue = new java.io.File(files, dir);
+                java.io.File[] kids = ue.listFiles();
+                if (kids == null) {
+                    continue;
+                }
+                for (java.io.File kid : kids) {
+                    String path = kid.getAbsolutePath() + "/Saved/Config/Android";
+                    if (new java.io.File(path).isDirectory()) {
+                        currentGame = game;
+                        return path;
+                    }
+                }
+            }
+        }
+        return null;
+    }
+
+    private void requestAllFilesPermission() {
+        if (android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.R) {
+            return;
+        }
+        try {
+            android.content.Intent intent = new android.content.Intent(
+                android.provider.Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION);
+            intent.setData(android.net.Uri.parse("package:" + getPackageName()));
+            startActivity(intent);
+        } catch (Throwable t) {
+            try {
+                startActivity(new android.content.Intent(
+                    android.provider.Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION));
+            } catch (Throwable ignored) {
+            }
+        }
+    }
     private boolean writeInjection(String content) {
+        if ("direct".equals(ThemeUtil.authMode(this)) && !DemoMode.isDemo(this)) {
+            String directPath = injectPath();
+            if (directPath == null) {
+                return false;
+            }
+            try (java.io.FileOutputStream out = new java.io.FileOutputStream(directPath)) {
+                out.write(content.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+                log("已直接写入：" + directPath);
+                return true;
+            } catch (Throwable t) {
+                log("直接写入失败：" + t);
+                return false;
+            }
+        }
         String path = injectPath();
         if (path == null) {
             return false;
@@ -784,6 +906,24 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private boolean requireReady() {
+        if (DemoMode.isDemo(this)) {
+            return true;
+        }
+        if ("direct".equals(ThemeUtil.authMode(this))) {
+            if (!android.os.Environment.isExternalStorageManager()) {
+                toast("请先开启「所有文件访问」权限");
+                requestAllFilesPermission();
+                return false;
+            }
+            if (configDir == null) {
+                configDir = findConfigDirDirect();
+            }
+            if (configDir == null) {
+                toast("没找到游戏配置目录，请先启动一次游戏");
+                return false;
+            }
+            return true;
+        }
         if (!shizukuAlive()) {
             toast("Shizuku 未连接");
             return false;

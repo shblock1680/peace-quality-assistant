@@ -24,6 +24,7 @@ public final class ThemeUtil {
     public static final String KEY_NODES = "sub_nodes";
     public static final String KEY_NODE = "active_node";
     public static final String KEY_SUB_RAW = "sub_raw";
+    public static final String KEY_AUTH_MODE = "auth_mode";
     public static final String KEY_MODE = "appearance_mode";
     public static final String KEY_CARD_OPACITY = "card_opacity";
 
@@ -191,6 +192,15 @@ public final class ThemeUtil {
 
     public static void setSubUrl(Context context, String url) {
         prefs(context).edit().putString(KEY_SUB, url == null ? "" : url.trim()).apply();
+    }
+
+    /** 授权方式：direct（直接访问 data）/ shizuku / root。 */
+    public static String authMode(Context context) {
+        return prefs(context).getString(KEY_AUTH_MODE, "shizuku");
+    }
+
+    public static void setAuthMode(Context context, String mode) {
+        prefs(context).edit().putString(KEY_AUTH_MODE, mode == null ? "shizuku" : mode).apply();
     }
 
     public static String subRaw(Context context) {

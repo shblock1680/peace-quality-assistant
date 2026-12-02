@@ -1,0 +1,138 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="?android:colorBackground"
+    android:orientation="vertical">
+
+    <androidx.core.widget.NestedScrollView
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:padding="16dp">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="选择授权方式"
+                android:textColor="?attr/colorOnSurface"
+                android:textSize="26sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:text="用于写入游戏的画质 / 帧率配置，之后可在设置里随时更换"
+                android:textAppearance="@style/MetaText" />
+
+            <com.pubgquality.assistant.GlassCard
+                android:id="@+id/cardDirect"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="14dp">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:padding="16dp">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="① 直接访问（推荐先试）"
+                        android:textAppearance="@style/CardTitle" />
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="6dp"
+                        android:text="用系统「所有文件访问」权限直接读写 Android/data 下的游戏配置，不需要 Shizuku 也不需要 root。部分安卓版本或厂商系统可能限制访问。"
+                        android:textAppearance="@style/MetaText" />
+                </LinearLayout>
+            </com.pubgquality.assistant.GlassCard>
+
+            <com.pubgquality.assistant.GlassCard
+                android:id="@+id/cardShizuku"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:padding="16dp">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="② Shizuku 授权"
+                        android:textAppearance="@style/CardTitle" />
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="6dp"
+                        android:text="通过 Shizuku 以 shell 身份写文件，免 root、兼容性好，需要先安装并启动 Shizuku。"
+                        android:textAppearance="@style/MetaText" />
+                </LinearLayout>
+            </com.pubgquality.assistant.GlassCard>
+
+            <com.pubgquality.assistant.GlassCard
+                android:id="@+id/cardRoot"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:padding="16dp">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="③ Root"
+                        android:textAppearance="@style/CardTitle" />
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="6dp"
+                        android:text="设备已 root（Magisk / KernelSU / SukiSU）时最省事，直接以 root 身份读写，权限最完整。"
+                        android:textAppearance="@style/MetaText" />
+                </LinearLayout>
+            </com.pubgquality.assistant.GlassCard>
+        </LinearLayout>
+    </androidx.core.widget.NestedScrollView>
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="16dp">
+
+        <TextView
+            android:id="@+id/authSelected"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="当前选择：① 直接访问"
+            android:textColor="?attr/colorPrimary"
+            android:textSize="13sp" />
+
+        <com.pubgquality.assistant.GlassButton
+            android:id="@+id/btnAuthConfirm"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:text="确认并进入" />
+    </LinearLayout>
+</LinearLayout>

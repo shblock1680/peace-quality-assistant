@@ -116,6 +116,12 @@ public class SettingsActivity extends AppCompatActivity {
                 findViewById(R.id.btnOpenProxy).setOnClickListener(v ->
                     startActivity(new Intent(this, ProxyActivity.class)));
             }
+            String auth = ThemeUtil.authMode(this);
+            String authLabel = "direct".equals(auth) ? "直接访问（所有文件权限）"
+                : ("root".equals(auth) ? "Root" : "Shizuku");
+            ((android.widget.TextView) findViewById(R.id.authModeStatus)).setText("当前：" + authLabel);
+            findViewById(R.id.btnChangeAuth).setOnClickListener(v ->
+                startActivity(new android.content.Intent(this, AuthModeActivity.class)));
             android.widget.TextView versionStatus = findViewById(R.id.versionStatus);
             try {
                 versionStatus.setText("当前版本：" + getPackageManager()
