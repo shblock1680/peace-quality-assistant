@@ -76,7 +76,9 @@ public class ProxyActivity extends AppCompatActivity {
             Intent prepare = VpnService.prepare(this);
             if (prepare != null) {
                 pendingVpn = true;
+                toast("请在弹出的系统窗口中允许 VPN");
                 startActivity(prepare);
+                pollVpnConsent();
             } else {
                 startVpn();
             }
@@ -106,6 +108,28 @@ public class ProxyActivity extends AppCompatActivity {
         String nodes = ThemeUtil.nodes(this);
         subStatus.setText(nodes.isEmpty() ? "当前：未导入订阅"
             : "当前：已导入 " + nodes.split("\n").length + " 个节点");
+    }
+
+    /** 同意对话框可能是独立窗口，onResume 不一定触发，这里轮询授权结果。 */
+    private void pollVpnConsent() {
+        final android.os.Handler handler = new android.os.Handler(getMainLooper());
+        handler.postDelayed(new Runnable() {
+            int tries;
+
+            @Override
+            public void run() {
+                if (VpnService.prepare(ProxyActivity.this) == null) {
+                    startVpn();
+                    return;
+                }
+                if (++tries < 120) {
+                    handler.postDelayed(this, 500);
+                } else {
+                    toast("未授予 VPN 权限，无法开启代理");
+                    pendingVpn = false;
+                }
+            }
+        }, 700);
     }
 
     private void startVpn() {
