@@ -178,7 +178,7 @@ public final class GlassDialog {
     }
 
     /** 液态玻璃列表弹窗：radio=true 显示单选圆点；neutral 可为空。 */
-    public static void list(Context context, String title, String[] items, int checked,
+    public static void list(Context context, String title, CharSequence[] items, int checked,
                             boolean radio, String neutral, Runnable onNeutral, OnPick onPick) {
         final Dialog dialog = new Dialog(context);
         dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);

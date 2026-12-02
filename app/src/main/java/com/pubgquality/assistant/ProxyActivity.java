@@ -133,18 +133,60 @@ public class ProxyActivity extends AppCompatActivity {
             toast("还没有节点，请先拉取订阅");
             return;
         }
-        final String[] labels = new String[nodes.size()];
+        toast("正在测速…");
+        new Thread(() -> {
+            final int[] delays = new int[nodes.size()];
+            for (int i = 0; i < nodes.size(); i++) {
+                delays[i] = ping(nodes.get(i));
+            }
+            runOnUiThread(() -> presentNodes(nodes, delays, nodeStatus));
+        }, "node-ping").start();
+    }
+
+    /** TCP 握手耗时（毫秒），失败返回 -1。 */
+    private int ping(ProxyConfig.Node node) {
+        try (java.net.Socket socket = new java.net.Socket()) {
+            long start = System.nanoTime();
+            socket.connect(new java.net.InetSocketAddress(node.server, node.port), 1500);
+            return (int) ((System.nanoTime() - start) / 1_000_000L);
+        } catch (Throwable t) {
+            return -1;
+        }
+    }
+
+    private CharSequence latencyLabel(ProxyConfig.Node node, int delay) {
+        String head = node.name + "  ·  " + node.type + "  ·  ";
+        String tail = delay < 0 ? "超时" : delay + " ms";
+        int color;
+        if (delay < 0) {
+            color = 0xFFFF3B30;
+        } else if (delay < 200) {
+            color = 0xFF34C759;
+        } else if (delay < 500) {
+            color = 0xFF0A84FF;
+        } else {
+            color = 0xFFFF3B30;
+        }
+        android.text.SpannableString span = new android.text.SpannableString(head + tail);
+        span.setSpan(new android.text.style.ForegroundColorSpan(color), head.length(), span.length(),
+            android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        return span;
+    }
+
+    private void presentNodes(final java.util.List<ProxyConfig.Node> nodes, final int[] delays,
+                              final TextView nodeStatus) {
+        final CharSequence[] labels = new CharSequence[nodes.size()];
         for (int i = 0; i < nodes.size(); i++) {
-            labels[i] = nodes.get(i).label();
+            labels[i] = latencyLabel(nodes.get(i), delays[i]);
         }
         GlassDialog.list(this, "选择节点（" + nodes.size() + "）", labels, -1, true, null, null, which -> {
             ProxyConfig.Node node = nodes.get(which);
             ThemeUtil.setActiveNode(this, node.serialize());
-            nodeStatus.setText("当前节点：" + node.label());
+            nodeStatus.setText("当前节点：" + node.name + "  ·  "
+                + (delays[which] < 0 ? "超时" : delays[which] + " ms"));
             toast("已选择：" + node.name);
         });
     }
-
     private void toast(String text) {
         android.widget.Toast.makeText(this, text, android.widget.Toast.LENGTH_SHORT).show();
     }
