@@ -199,19 +199,15 @@ public class SettingsActivity extends AppCompatActivity {
         String[] items = models.toArray(new String[0]);
         String current = etModel.getText().toString().trim();
         int checked = models.indexOf(current);
-        new com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
-            .setTitle("选择模型（共 " + items.length + " 个）")
-            .setSingleChoiceItems(items, checked < 0 ? -1 : checked, (dialog, which) -> {
+        GlassDialog.list(this, "选择模型（共 " + items.length + " 个）", items,
+            checked < 0 ? -1 : checked, true, null, null, which -> {
                 etModel.setText(items[which]);
                 AiPrefs.save(this,
                     etApiUrl.getText().toString(),
                     etApiKey.getText().toString(),
                     items[which]);
-                dialog.dismiss();
                 modelStatus.setText("已选择：" + items[which]);
-            })
-            .setNegativeButton("取消", null)
-            .show();
+            });
     }
     private void bindAiFields() {
         etApiUrl.setText(AiPrefs.url(this));

@@ -296,11 +296,8 @@ public class DownloadsActivity extends AppCompatActivity {
         for (int i = 0; i < handlers.size(); i++) {
             labels[i] = handlers.get(i).loadLabel(getPackageManager()).toString();
         }
-        new com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
-            .setTitle("选择打开方式")
-            .setItems(labels, (dialog, which) -> launchWith(handlers.get(which), view))
-            .setNegativeButton("取消", null)
-            .show();
+        GlassDialog.list(this, "选择打开方式", labels, -1, false, null, null,
+            which -> launchWith(handlers.get(which), view));
     }
 
     private void launchWith(ResolveInfo info, Intent base) {

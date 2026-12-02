@@ -282,6 +282,87 @@ public final class GlassDialog {
                 WindowManager.LayoutParams.WRAP_CONTENT);
         }
     }
+
+    /** 玻璃输入框弹窗（多行文本编辑器）。 */
+    public static void input(Context context, String title, String initial, String positive,
+                             java.util.function.Consumer<String> onPositive) {
+        final Dialog dialog = new Dialog(context);
+        dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
+        int pad = dp(context, 20);
+
+        GlassCard card = new GlassCard(context);
+        LinearLayout box = new LinearLayout(context);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setPadding(pad, pad, pad, pad);
+        card.addView(box);
+
+        TextView titleView = new TextView(context);
+        titleView.setText(title);
+        titleView.setTextSize(17);
+        titleView.setTypeface(null, android.graphics.Typeface.BOLD);
+        titleView.setTextColor(color(context, "colorOnSurface", 0xFF1B1B1F));
+        box.addView(titleView);
+
+        android.widget.EditText editor = new android.widget.EditText(context);
+        editor.setInputType(android.text.InputType.TYPE_CLASS_TEXT
+            | android.text.InputType.TYPE_TEXT_FLAG_MULTI_LINE
+            | android.text.InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
+        editor.setTypeface(android.graphics.Typeface.MONOSPACE);
+        editor.setTextSize(10);
+        editor.setMinLines(12);
+        editor.setText(initial);
+        editor.setTextColor(color(context, "colorOnSurface", 0xFF1B1B1F));
+        LinearLayout.LayoutParams editorLp = new LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        editorLp.topMargin = dp(context, 10);
+        box.addView(editor, editorLp);
+
+        LinearLayout row = new LinearLayout(context);
+        row.setGravity(Gravity.END);
+        LinearLayout.LayoutParams rowLp = new LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        rowLp.topMargin = dp(context, 14);
+        box.addView(row, rowLp);
+
+        GlassButton cancel = new GlassButton(context);
+        cancel.setText("取消");
+        cancel.setAllCaps(false);
+        cancel.setOnClickListener(v -> dialog.dismiss());
+        LinearLayout.LayoutParams lp1 = new LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        lp1.setMarginEnd(dp(context, 10));
+        row.addView(cancel, lp1);
+
+        GlassButton ok = new GlassButton(context);
+        ok.setText(positive);
+        ok.setAllCaps(false);
+        ok.setOnClickListener(v -> {
+            String text = editor.getText().toString();
+            dialog.dismiss();
+            if (onPositive != null) {
+                onPositive.accept(text);
+            }
+        });
+        row.addView(ok, new LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+        dialog.setContentView(card);
+        Window window = dialog.getWindow();
+        if (window != null) {
+            window.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
+            window.setLayout(WindowManager.LayoutParams.MATCH_PARENT,
+                WindowManager.LayoutParams.WRAP_CONTENT);
+            window.addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);
+            WindowManager.LayoutParams params = window.getAttributes();
+            params.dimAmount = 0.45f;
+            window.setAttributes(params);
+        }
+        dialog.show();
+        if (window != null) {
+            window.setLayout(Math.round(context.getResources().getDisplayMetrics().widthPixels * 0.9f),
+                WindowManager.LayoutParams.WRAP_CONTENT);
+        }
+    }
     private static int dp(Context context, float v) {
         return Math.round(v * context.getResources().getDisplayMetrics().density);
     }

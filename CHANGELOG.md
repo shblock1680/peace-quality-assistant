@@ -562,3 +562,10 @@
 - `GlassDialog` 新增 `list(...)`：玻璃卡片 + 可滚动列表 + 单选圆点 + 取消按钮
 - 替换 MaterialAlertDialog：工作区选择、切换会话、会话操作（打开/删除）、选择模型、代理节点选择
 - 弹窗背景透明，卡片半透明玻璃
+
+## v10.6 — 剩余弹窗全部玻璃化
+
+- 主界面「一键提升画面」「删除注入」确认框改用 GlassDialog.confirm
+- 自定义编辑弹窗改用新增的 GlassDialog.input（玻璃卡片 + 多行编辑器）
+- 下载页「选择打开方式」、设置页「选择模型」改用 GlassDialog.list
+- 至此应用内已无 MaterialAlertDialog

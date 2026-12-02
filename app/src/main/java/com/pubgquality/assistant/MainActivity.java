@@ -675,39 +675,30 @@ public class MainActivity extends AppCompatActivity {
         if (!requireReady()) {
             return;
         }
-        new MaterialAlertDialogBuilder(this)
-            .setTitle("一键提升画面")
-            .setMessage("写入 " + INJECT_FILE + "：画质上限 4、8 档帧率索引 8、MSAA 4、LDR 开。\n\n"
-                + "请先完全退出游戏，写入后再启动游戏。")
-            .setPositiveButton("写入", (dialog, which) -> io.execute(() -> {
-                boolean ok = writeInjection(INJECT_CONTENT);
-                log(ok ? "已写入提升配置（" + INJECT_CONTENT.length() + " 字节）" : "写入失败");
-                main.post(() -> {
-                    refreshInjectStatus();
-                    snackbar(ok ? "已写入，进游戏看看" : "写入失败，看日志");
-                });
-            }))
-            .setNegativeButton("取消", null)
-            .show();
+        GlassDialog.confirm(this, "一键提升画面",
+            "写入 " + INJECT_FILE + "：画质上限 4、8 档帧率索引 8、MSAA 4、LDR 开。\n\n"
+                + "请先完全退出游戏，写入后再启动游戏。", "写入", () -> io.execute(() -> {
+                    boolean ok = writeInjection(INJECT_CONTENT);
+                    log(ok ? "已写入提升配置（" + INJECT_CONTENT.length() + " 字节）" : "写入失败");
+                    main.post(() -> {
+                        refreshInjectStatus();
+                        snackbar(ok ? "已写入，进游戏看看" : "写入失败，看日志");
+                    });
+                }));
     }
 
     private void confirmRemove() {
         if (!requireReady()) {
             return;
         }
-        new MaterialAlertDialogBuilder(this)
-            .setTitle("删除注入")
-            .setMessage("删除 " + INJECT_FILE + "，游戏回到它自己的画质设置。")
-            .setPositiveButton("删除", (dialog, which) -> io.execute(() -> {
-                Shell.Result rm = RootShell.run("rm -f " + Shell.quote(injectPath()));
-                log((rm.code == 0 ? "已删除注入文件" : "删除失败：" + rm.err.trim()));
-                main.post(() -> {
-                    refreshInjectStatus();
-                    snackbar(rm.code == 0 ? "已删除" : "删除失败");
-                });
-            }))
-            .setNegativeButton("取消", null)
-            .show();
+        GlassDialog.confirm(this, "删除注入", "删除 " + INJECT_FILE + "，游戏回到它自己的画质设置。", "删除", () -> io.execute(() -> {
+            Shell.Result rm = RootShell.run("rm -f " + Shell.quote(injectPath()));
+            log((rm.code == 0 ? "已删除注入文件" : "删除失败：" + rm.err.trim()));
+            main.post(() -> {
+                refreshInjectStatus();
+                snackbar(rm.code == 0 ? "已删除" : "删除失败");
+            });
+        }));
     }
 
     private void openEditor() {
@@ -726,19 +717,14 @@ public class MainActivity extends AppCompatActivity {
                 editor.setTextSize(10);
                 editor.setMinLines(14);
                 editor.setText(content);
-                new MaterialAlertDialogBuilder(this)
-                    .setTitle(INJECT_FILE)
-                    .setView(editor)
-                    .setPositiveButton("保存", (dialog, which) -> io.execute(() -> {
-                        boolean ok = writeInjection(editor.getText().toString());
-                        log(ok ? "已保存自定义配置" : "保存失败");
-                        main.post(() -> {
-                            refreshInjectStatus();
-                            snackbar(ok ? "已保存" : "保存失败");
-                        });
-                    }))
-                    .setNegativeButton("取消", null)
-                    .show();
+                GlassDialog.input(this, INJECT_FILE, content, "保存", text -> io.execute(() -> {
+                    boolean ok = writeInjection(text);
+                    log(ok ? "已保存自定义配置" : "保存失败");
+                    main.post(() -> {
+                        refreshInjectStatus();
+                        snackbar(ok ? "已保存" : "保存失败");
+                    });
+                }));
             });
         });
     }
