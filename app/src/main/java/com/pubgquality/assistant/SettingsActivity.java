@@ -110,6 +110,12 @@ public class SettingsActivity extends AppCompatActivity {
                 startActivity(new Intent(this, MainActivity.class)
                     .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP));
             });
+            android.view.View proxyEntry = findViewById(R.id.cardProxyEntry);
+            if (proxyEntry != null) {
+                proxyEntry.setVisibility(ThemeUtil.isGlassStyle(this) ? View.GONE : View.VISIBLE);
+                findViewById(R.id.btnOpenProxy).setOnClickListener(v ->
+                    startActivity(new Intent(this, ProxyActivity.class)));
+            }
             findViewById(R.id.btnNotifyPermission).setOnClickListener(v -> {
                 if (DownloadNotifier.hasPermission(this)) {
                     toast("通知权限已开启");

@@ -189,6 +189,11 @@ public class MainActivity extends AppCompatActivity {
         if (btnColumn != null) {
             btnColumn.setVisibility(glass ? View.GONE : View.VISIBLE);
         }
+        android.view.View btnProxyTop = findViewById(R.id.btnProxyTop);
+        if (btnProxyTop != null) {
+            btnProxyTop.setVisibility(glass ? View.GONE : View.VISIBLE);
+            btnProxyTop.setOnClickListener(v -> startActivity(new android.content.Intent(this, ProxyActivity.class)));
+        }
         if (btnSettings != null) {
             btnSettings.setVisibility(glass ? View.GONE : View.VISIBLE);
             btnSettings.setOnClickListener(v -> startActivity(new Intent(this, SettingsActivity.class)));

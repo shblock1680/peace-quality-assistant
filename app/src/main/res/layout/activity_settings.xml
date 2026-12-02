@@ -27,6 +27,42 @@
             android:text="换个颜色和壁纸，看着舒服点"
             android:textAppearance="@style/MetaText" />
 
+        <!-- 网络代理入口 -->
+        <com.pubgquality.assistant.GlassCard
+            android:id="@+id/cardProxyEntry"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:visibility="gone">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:padding="16dp">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="网络代理"
+                    android:textAppearance="@style/CardTitle" />
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:text="订阅导入、节点选择、全局 VPN"
+                    android:textAppearance="@style/MetaText" />
+
+                <com.pubgquality.assistant.GlassButton
+                    android:id="@+id/btnOpenProxy"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp"
+                    android:text="打开代理页" />
+            </LinearLayout>
+        </com.pubgquality.assistant.GlassCard>
+
         <!-- 界面风格 -->
         <com.pubgquality.assistant.GlassCard
             android:layout_width="match_parent"
