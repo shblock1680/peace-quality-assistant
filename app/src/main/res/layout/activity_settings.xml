@@ -27,6 +27,42 @@
             android:text="换个颜色和壁纸，看着舒服点"
             android:textAppearance="@style/MetaText" />
 
+        <!-- 检查更新 -->
+        <com.pubgquality.assistant.GlassCard
+            android:id="@+id/cardCheckUpdate"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:padding="16dp">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="检查更新"
+                    android:textAppearance="@style/CardTitle" />
+
+                <TextView
+                    android:id="@+id/versionStatus"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:text="当前版本：-"
+                    android:textAppearance="@style/MetaText" />
+
+                <com.pubgquality.assistant.GlassButton
+                    android:id="@+id/btnCheckUpdate"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp"
+                    android:text="检查更新" />
+            </LinearLayout>
+        </com.pubgquality.assistant.GlassCard>
+
         <!-- 网络代理入口 -->
         <com.pubgquality.assistant.GlassCard
             android:id="@+id/cardProxyEntry"

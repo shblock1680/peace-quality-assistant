@@ -116,6 +116,16 @@ public class SettingsActivity extends AppCompatActivity {
                 findViewById(R.id.btnOpenProxy).setOnClickListener(v ->
                     startActivity(new Intent(this, ProxyActivity.class)));
             }
+            android.widget.TextView versionStatus = findViewById(R.id.versionStatus);
+            try {
+                versionStatus.setText("当前版本：" + getPackageManager()
+                    .getPackageInfo(getPackageName(), 0).versionName);
+            } catch (Throwable ignored) {
+            }
+            findViewById(R.id.btnCheckUpdate).setOnClickListener(v -> {
+                toast("正在检查更新…");
+                UpdateChecker.check(this, true);
+            });
             findViewById(R.id.btnNotifyPermission).setOnClickListener(v -> {
                 if (DownloadNotifier.hasPermission(this)) {
                     toast("通知权限已开启");
@@ -141,6 +151,7 @@ public class SettingsActivity extends AppCompatActivity {
         buildAccentChips();
         buildModeChips();
         bindOpacity();
+        UpdateChecker.setCurrentActivity(this);
         refreshWallpaper();
 
         btnPick.setOnClickListener(v -> pickImage());
@@ -326,6 +337,7 @@ public class SettingsActivity extends AppCompatActivity {
     }
 
     private void applyStyle(String style) {
+        UpdateChecker.setCurrentActivity(this);
         ThemeUtil.setStyle(this, style);
         String label = "glass".equals(style) ? "液态玻璃"
             : ("classic".equals(style) ? "经典风格" : "安卓风格");

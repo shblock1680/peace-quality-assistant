@@ -339,7 +339,8 @@ public class MainActivity extends AppCompatActivity {
         }
     }
 
-    private static final TourStep[] TOUR_STEPS = {
+    /** 液态玻璃风格：底栏 tab 导航。 */
+    private static final TourStep[] TOUR_GLASS = {
         new TourStep(R.id.tabHome, "五栏导航",
             "底部这条玻璃栏有首页、浏览器、AI、设置、代理五格，点哪格去哪页，也可以左右滑动切换。"),
         new TourStep(R.id.btnPermission, "第一步：拿权限",
@@ -351,8 +352,28 @@ public class MainActivity extends AppCompatActivity {
         new TourStep(R.id.tabProxy, "代理 / VPN",
             "粘贴订阅链接或直接扫码导入，选节点时能看到延迟颜色（绿<200ms、蓝<500ms、红更慢），然后开启全局 VPN。"),
         new TourStep(R.id.tabSettings, "设置",
-            "界面风格（液态玻璃 / 安卓 / 经典）、主题色、壁纸、AI 接口、下载管理与检查更新都在这里。"),
+            "界面风格（液态玻璃 / 安卓 / 经典）、主题色、壁纸、AI 接口、下载管理、检查更新都在这里。"),
     };
+
+    /** 安卓 / 经典风格：顶部按钮导航。 */
+    private static final TourStep[] TOUR_HEADER = {
+        new TourStep(R.id.btnChat, "AI 入口",
+            "左上角「AI」是对话入口：配好 API Key 后可以聊天，支持纯聊天 / Agent 两种工作区。"),
+        new TourStep(R.id.btnBrowser, "内置浏览器",
+            "「浏览器」可以搜索网页、下载文件，主界面的 GitHub 地址也会用它打开。"),
+        new TourStep(R.id.btnPermission, "第一步：拿权限",
+            "请求 Shizuku 权限（或 root）才能写游戏配置，没有 Shizuku 可以点“查看教程”。"),
+        new TourStep(R.id.btnApplyUnlock, "提升画质 / 帧率",
+            "一键写入画质与帧率配置，写前请完全退出游戏；“自定义编辑”可以手动改参数。"),
+        new TourStep(R.id.btnProxyTop, "代理 / VPN",
+            "右上角「代理」进入订阅和节点页：支持扫码导入、延迟颜色，选好节点后开启全局 VPN。"),
+        new TourStep(R.id.btnSettings, "设置",
+            "「设置」里有界面风格、主题色、壁纸、AI 接口、下载管理、检查更新和重看新手引导。"),
+    };
+
+    private static TourStep[] tourStepsFor(android.content.Context context) {
+        return ThemeUtil.isGlassStyle(context) ? TOUR_GLASS : TOUR_HEADER;
+    }
     private void maybeShowTour() {
         if (Onboarding.isDone(this) || tourOverlay != null) {
             return;
@@ -381,7 +402,7 @@ public class MainActivity extends AppCompatActivity {
             }
         });
         tourOverlay.findViewById(R.id.btnTourNext).setOnClickListener(v -> {
-            if (tourIndex >= TOUR_STEPS.length - 1) {
+            if (tourIndex >= tourStepsFor(this).length - 1) {
                 finishTour();
             } else {
                 tourIndex++;
@@ -395,7 +416,8 @@ public class MainActivity extends AppCompatActivity {
         if (tourOverlay == null) {
             return;
         }
-        TourStep step = TOUR_STEPS[tourIndex];
+        TourStep[] steps = tourStepsFor(this);
+        TourStep step = steps[tourIndex];
         View target = findViewById(step.viewId);
         if (target != null && scrollView != null) {
             int[] location = new int[2];
@@ -410,13 +432,14 @@ public class MainActivity extends AppCompatActivity {
         if (tourOverlay == null) {
             return;
         }
+        TourStep[] steps = tourStepsFor(this);
         ((TextView) tourOverlay.findViewById(R.id.tourStep))
-            .setText((tourIndex + 1) + " / " + TOUR_STEPS.length);
+            .setText((tourIndex + 1) + " / " + steps.length);
         ((TextView) tourOverlay.findViewById(R.id.tourTitle)).setText(step.title);
         ((TextView) tourOverlay.findViewById(R.id.tourBody)).setText(step.body);
         ((MaterialButton) tourOverlay.findViewById(R.id.btnTourPrev)).setEnabled(tourIndex > 0);
         ((MaterialButton) tourOverlay.findViewById(R.id.btnTourNext))
-            .setText(tourIndex >= TOUR_STEPS.length - 1 ? "完成" : "下一步");
+            .setText(tourIndex >= steps.length - 1 ? "完成" : "下一步");
 
         TourHoleView hole = tourOverlay.findViewById(R.id.tourHole);
         View card = tourOverlay.findViewById(R.id.tourCard);

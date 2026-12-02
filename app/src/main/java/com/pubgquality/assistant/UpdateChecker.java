@@ -25,6 +25,11 @@ public final class UpdateChecker {
     }
 
     public static void check(Context context) {
+        check(context, false);
+    }
+
+    /** manual=true 时忽略"已提示过"，始终给用户反馈。 */
+    public static void check(Context context, boolean manual) {
         Context app = context.getApplicationContext();
         new Thread(() -> {
             try {
@@ -64,7 +69,14 @@ public final class UpdateChecker {
                     return;
                 }
                 String current = app.getPackageManager().getPackageInfo(app.getPackageName(), 0).versionName;
-                if (compareVersions(tag, current) <= 0 || tag.equals(ThemeUtil.lastSeenTag(app))) {
+                boolean newer = compareVersions(tag, current) > 0;
+                if (!manual && (!newer || tag.equals(ThemeUtil.lastSeenTag(app)))) {
+                    return;
+                }
+                if (manual && !newer) {
+                    final String cur = current;
+                    new Handler(Looper.getMainLooper()).post(() -> android.widget.Toast.makeText(app,
+                        "已是最新版本：" + cur, android.widget.Toast.LENGTH_SHORT).show());
                     return;
                 }
                 final String finalTag = tag;
