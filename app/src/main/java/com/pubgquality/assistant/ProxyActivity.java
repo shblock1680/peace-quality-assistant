@@ -14,6 +14,7 @@ import com.google.android.material.color.DynamicColors;
 public class ProxyActivity extends AppCompatActivity {
 
     private boolean pendingVpn;
+    private androidx.activity.result.ActivityResultLauncher<com.journeyapps.barcodescanner.ScanOptions> scanLauncher;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -23,7 +24,20 @@ public class ProxyActivity extends AppCompatActivity {
             DynamicColors.applyToActivityIfAvailable(this);
         }
         setContentView(R.layout.activity_proxy);
-        GlassNav.attach(this, GlassNav.TAB_PROXY);
+        scanLauncher = registerForActivityResult(new com.journeyapps.barcodescanner.ScanContract(), result -> {
+            if (result == null || result.getContents() == null) {
+                return;
+            }
+            String url = result.getContents().trim();
+            if (!url.startsWith("http")) {
+                toast("二维码里不是订阅链接");
+                return;
+            }
+            android.widget.EditText edit = findViewById(R.id.editSubUrl);
+            android.widget.TextView status = findViewById(R.id.subStatus);
+            edit.setText(url);
+            fetchSubscription(url, edit, status);
+        });        GlassNav.attach(this, GlassNav.TAB_PROXY);
         SwipePager.install(this, GlassNav.TAB_PROXY);
 
         final EditText editSubUrl = findViewById(R.id.editSubUrl);
@@ -42,29 +56,15 @@ public class ProxyActivity extends AppCompatActivity {
                 toast("请填写 http 开头的订阅链接");
                 return;
             }
-            ThemeUtil.setSubUrl(this, url);
-            toast("正在拉取订阅…");
-            new Thread(() -> {
-                try {
-                    String text = ProxyConfig.fetch(url);
-                    java.util.List<ProxyConfig.Node> nodes = ProxyConfig.parse(text);
-                    StringBuilder sb = new StringBuilder();
-                    for (ProxyConfig.Node node : nodes) {
-                        if (sb.length() > 0) {
-                            sb.append('\n');
-                        }
-                        sb.append(node.serialize());
-                    }
-                    ThemeUtil.setNodes(this, sb.toString());
-                    ThemeUtil.setSubRaw(this, text);
-                    runOnUiThread(() -> {
-                        updateSub(subStatus);
-                        toast("订阅解析完成：" + nodes.size() + " 个节点");
-                    });
-                } catch (Throwable t) {
-                    runOnUiThread(() -> toast("拉取失败：" + t.getMessage()));
-                }
-            }, "sub-fetch").start();
+            fetchSubscription(url, editSubUrl, subStatus);
+        });
+        findViewById(R.id.btnScanSub).setOnClickListener(v -> {
+            com.journeyapps.barcodescanner.ScanOptions options = new com.journeyapps.barcodescanner.ScanOptions();
+            options.setDesiredBarcodeFormats(com.journeyapps.barcodescanner.ScanOptions.QR_CODE);
+            options.setPrompt("扫描订阅二维码");
+            options.setBeepEnabled(false);
+            options.setOrientationLocked(false);
+            scanLauncher.launch(options);
         });
 
         findViewById(R.id.btnPickNode).setOnClickListener(v -> showNodeDialog(nodeStatus));
@@ -223,6 +223,32 @@ public class ProxyActivity extends AppCompatActivity {
             toast("已选择：" + node.name);
         });
     }
+    private void fetchSubscription(String url, android.widget.EditText editSubUrl, TextView subStatus) {
+        ThemeUtil.setSubUrl(this, url);
+        toast("正在拉取订阅…");
+        new Thread(() -> {
+            try {
+                String text = ProxyConfig.fetch(url);
+                java.util.List<ProxyConfig.Node> nodes = ProxyConfig.parse(text);
+                StringBuilder sb = new StringBuilder();
+                for (ProxyConfig.Node node : nodes) {
+                    if (sb.length() > 0) {
+                        sb.append('\n');
+                    }
+                    sb.append(node.serialize());
+                }
+                ThemeUtil.setNodes(this, sb.toString());
+                ThemeUtil.setSubRaw(this, text);
+                runOnUiThread(() -> {
+                    updateSub(subStatus);
+                    toast("订阅解析完成：" + nodes.size() + " 个节点");
+                });
+            } catch (Throwable t) {
+                runOnUiThread(() -> toast("拉取失败：" + t.getMessage()));
+            }
+        }, "sub-fetch").start();
+    }
+
     private void toast(String text) {
         android.widget.Toast.makeText(this, text, android.widget.Toast.LENGTH_SHORT).show();
     }

@@ -83,6 +83,13 @@
                         android:text="选择节点" />
                 </LinearLayout>
 
+                <com.pubgquality.assistant.GlassButton
+                    android:id="@+id/btnScanSub"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:text="扫描二维码订阅" />
+
                 <TextView
                     android:id="@+id/nodeStatus"
                     android:layout_width="match_parent"
