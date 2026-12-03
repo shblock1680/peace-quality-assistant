@@ -63,7 +63,8 @@ public class MihomoVpnService extends VpnService {
             Builder builder = new Builder();
             builder.setSession("Peace 代理");
             builder.addAddress("172.19.0.1", 30);
-            builder.addDnsServer("1.1.1.1");
+            builder.addDnsServer("223.5.5.5");
+            builder.addDnsServer("119.29.29.29");
             builder.addRoute("0.0.0.0", 0);
             // 自己的进程（mihomo）不走 VPN，否则它解析节点/连上游会绕回自身
             try {

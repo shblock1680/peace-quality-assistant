@@ -63,7 +63,7 @@ public final class MihomoCore {
         sb.append("log-level: info\n");
         sb.append("external-controller: 127.0.0.1:9090\n");
         sb.append("geo-auto-update: false\n");
-        sb.append("geodata-mode: true\n");
+        sb.append("geodata-mode: false\n");
         if (tunFd >= 0) {
             sb.append("tun:\n");
             sb.append("  enable: true\n");
@@ -144,7 +144,7 @@ public final class MihomoCore {
         if (names.isEmpty()) {
             sb.append("      - DIRECT\n");
         }
-        sb.append("\nrules:\n  - DST-PORT,53,DIRECT\n  - MATCH,SELECT\n");
+        sb.append("\nrules:\n  - MATCH,SELECT\n");
         return sb.toString();
     }
 
@@ -177,9 +177,20 @@ public final class MihomoCore {
     /** 复制内置 geoip 数据，避免 mihomo 启动时联网下载卡住。 */
     private static void ensureGeodata(Context context) {
         File db = new File(context.getFilesDir(), "geoip.metadb");
-        if (db.exists() && db.length() > 1024 * 1024) {
+        long assetSize = -1;
+        try (java.io.InputStream probe = context.getAssets().open("geoip.metadb")) {
+            assetSize = probe.available();
+        } catch (Throwable ignored) {
+        }
+        if (db.exists() && db.length() > 1024 * 1024
+            && (assetSize <= 0 || Math.abs(db.length() - assetSize) < 1024)) {
             return;
         }
+        //noinspection ResultOfMethodCallIgnored
+        db.delete();
+        // 清掉 mihomo 下载的 GeoIP.dat，避免它继续用旧格式
+        //noinspection ResultOfMethodCallIgnored
+        new File(context.getFilesDir(), "GeoIP.dat").delete();
         try (java.io.InputStream in = context.getAssets().open("geoip.metadb");
              FileOutputStream out = new FileOutputStream(db)) {
             byte[] buffer = new byte[64 * 1024];
