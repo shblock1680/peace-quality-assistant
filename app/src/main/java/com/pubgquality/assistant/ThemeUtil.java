@@ -25,6 +25,9 @@ public final class ThemeUtil {
     public static final String KEY_NODE = "active_node";
     public static final String KEY_SUB_RAW = "sub_raw";
     public static final String KEY_AUTH_MODE = "auth_mode";
+    public static final String KEY_TRAFFIC_TOTAL = "traffic_total";
+    public static final String KEY_TRAFFIC_USED = "traffic_used";
+    public static final String KEY_IP_INFO = "ip_info";
     public static final String KEY_MODE = "appearance_mode";
     public static final String KEY_CARD_OPACITY = "card_opacity";
 
@@ -195,6 +198,26 @@ public final class ThemeUtil {
     }
 
     /** 授权方式：direct（直接访问 data）/ shizuku / root。 */
+    public static long trafficTotal(Context context) {
+        return prefs(context).getLong(KEY_TRAFFIC_TOTAL, 0L);
+    }
+
+    public static long trafficUsed(Context context) {
+        return prefs(context).getLong(KEY_TRAFFIC_USED, 0L);
+    }
+
+    public static void setTraffic(Context context, long total, long used) {
+        prefs(context).edit().putLong(KEY_TRAFFIC_TOTAL, total).putLong(KEY_TRAFFIC_USED, used).apply();
+    }
+
+    public static String ipInfo(Context context) {
+        return prefs(context).getString(KEY_IP_INFO, "");
+    }
+
+    public static void setIpInfo(Context context, String info) {
+        prefs(context).edit().putString(KEY_IP_INFO, info == null ? "" : info).apply();
+    }
+
     public static String authMode(Context context) {
         return prefs(context).getString(KEY_AUTH_MODE, "shizuku");
     }

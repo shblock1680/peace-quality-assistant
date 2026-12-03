@@ -62,10 +62,37 @@ public final class ProxyConfig {
 
     /** 拉取订阅文本。 */
     public static String fetch(String url) throws Exception {
+        return fetch(url, null);
+    }
+
+    /** 拉取订阅并解析 subscription-userinfo（上传/下载/总量）。 */
+    public static String fetch(String url, android.content.Context context) throws Exception {
+        String[] agents = {"clash-verge/v1.7.7", "Clash/v1.18.0", "clash.meta/v1.18.0"};
+        for (String agent : agents) {
+            String result = fetchOnce(url, agent, context);
+            String info = lastUserInfo;
+            if (result != null && (context == null || (info != null && !info.isEmpty()))) {
+                return result;
+            }
+            if (result != null) {
+                if (lastResult == null) {
+                    lastResult = result;
+                }
+            }
+        }
+        return lastResult == null ? "" : lastResult;
+    }
+
+    private static String lastResult;
+    private static String lastUserInfo;
+
+    private static String fetchOnce(String url, String userAgent, android.content.Context context) throws Exception {
         HttpURLConnection conn = (HttpURLConnection) ProxyUtil.openWithoutProxy(new URL(url));
         conn.setConnectTimeout(10000);
         conn.setReadTimeout(15000);
-        conn.setRequestProperty("User-Agent", "clash-verge/v1.0");
+        conn.setRequestProperty("User-Agent", userAgent);
+        String userInfo = conn.getHeaderField("subscription-userinfo");
+        lastUserInfo = userInfo;
         if (conn.getResponseCode() != 200) {
             throw new IllegalStateException("HTTP " + conn.getResponseCode());
         }
@@ -77,7 +104,35 @@ public final class ProxyConfig {
             }
         }
         conn.disconnect();
+        if (context != null && userInfo != null) {
+            parseUserInfo(context, userInfo);
+        }
+        lastResult = sb.toString();
         return sb.toString();
+    }
+
+    /** 解析 upload=1; download=2; total=3; expire=4 这类头。 */
+    private static void parseUserInfo(android.content.Context context, String raw) {
+        long total = 0L;
+        long used = 0L;
+        for (String part : raw.split(";")) {
+            String[] kv = part.trim().split("=", 2);
+            if (kv.length != 2) {
+                continue;
+            }
+            try {
+                long value = Long.parseLong(kv[1].trim());
+                if ("total".equals(kv[0].trim())) {
+                    total = value;
+                } else if ("upload".equals(kv[0].trim()) || "download".equals(kv[0].trim())) {
+                    used += value;
+                }
+            } catch (Throwable ignored) {
+            }
+        }
+        if (total > 0) {
+            ThemeUtil.setTraffic(context, total, Math.max(0L, used));
+        }
     }
 
     /** 解析 proxies 列表。 */

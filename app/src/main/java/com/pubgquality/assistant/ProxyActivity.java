@@ -78,7 +78,12 @@ public class ProxyActivity extends AppCompatActivity {
             scanLauncher.launch(options);
         });
 
-        findViewById(R.id.btnPickNode).setOnClickListener(v -> showNodeDialog(nodeStatus));
+        findViewById(R.id.btnCheckIp).setOnClickListener(v -> checkIp());
+        updateTraffic();
+        updateIpLabel();
+        if (MihomoCore.running() && ThemeUtil.ipInfo(this).isEmpty()) {
+            findViewById(R.id.btnCheckIp).postDelayed(this::checkIp, 1200);
+        }        findViewById(R.id.btnPickNode).setOnClickListener(v -> showNodeDialog(nodeStatus));
         findViewById(R.id.btnVpnOn).setOnClickListener(v -> {
             if (ThemeUtil.subRaw(this).trim().isEmpty()) {
                 toast("请先拉取订阅，再开启 VPN");
@@ -215,7 +220,7 @@ public class ProxyActivity extends AppCompatActivity {
         toast("正在拉取订阅…");
         new Thread(() -> {
             try {
-                String text = ProxyConfig.fetch(url);
+                String text = ProxyConfig.fetch(url, ProxyActivity.this);
                 java.util.List<ProxyConfig.Node> nodes = ProxyConfig.parse(text);
                 StringBuilder sb = new StringBuilder();
                 for (ProxyConfig.Node node : nodes) {
@@ -236,6 +241,95 @@ public class ProxyActivity extends AppCompatActivity {
         }, "sub-fetch").start();
     }
 
+    private void updateTraffic() {
+        long total = ThemeUtil.trafficTotal(this);
+        long used = ThemeUtil.trafficUsed(this);
+        android.widget.TextView text = findViewById(R.id.trafficText);
+        android.view.View usedBar = findViewById(R.id.usedBar);
+        android.view.View freeBar = findViewById(R.id.freeBar);
+        if (total <= 0) {
+            text.setText("剩余流量：订阅未提供用量信息");
+            setBar(usedBar, freeBar, 0, 100);
+            return;
+        }
+        long remain = Math.max(0L, total - used);
+        int usedPercent = (int) Math.min(100, Math.round(used * 100.0 / total));
+        text.setText("剩余流量：" + formatBytes(remain) + " / " + formatBytes(total)
+            + "（已用 " + usedPercent + "%）");
+        setBar(usedBar, freeBar, usedPercent, 100 - usedPercent);
+    }
+
+    private void setBar(android.view.View usedBar, android.view.View freeBar, int usedWeight, int freeWeight) {
+        android.widget.LinearLayout.LayoutParams usedLp =
+            (android.widget.LinearLayout.LayoutParams) usedBar.getLayoutParams();
+        usedLp.weight = Math.max(0, usedWeight);
+        usedBar.setLayoutParams(usedLp);
+        android.widget.LinearLayout.LayoutParams freeLp =
+            (android.widget.LinearLayout.LayoutParams) freeBar.getLayoutParams();
+        freeLp.weight = Math.max(0, freeWeight);
+        freeBar.setLayoutParams(freeLp);
+    }
+
+    private String formatBytes(long bytes) {
+        if (bytes >= 1024L * 1024 * 1024) {
+            return String.format(java.util.Locale.US, "%.2f GB", bytes / 1024.0 / 1024 / 1024);
+        }
+        if (bytes >= 1024L * 1024) {
+            return String.format(java.util.Locale.US, "%.1f MB", bytes / 1024.0 / 1024);
+        }
+        return Math.max(0, bytes / 1024) + " KB";
+    }
+
+    private void updateIpLabel() {
+        android.widget.TextView ipText = findViewById(R.id.ipText);
+        String cached = ThemeUtil.ipInfo(this);
+        ipText.setText(cached.isEmpty() ? "出口 IP：未检测" : cached);
+    }
+
+    /** 通过 mihomo 的 7890 端口查询出口 IP 的国家。 */
+    private void checkIp() {
+        final android.widget.TextView ipText = findViewById(R.id.ipText);
+        ipText.setText("出口 IP：检测中…");
+        new Thread(() -> {
+            String result;
+            try {
+                boolean proxied = MihomoCore.running();
+                java.net.Proxy proxy = proxied
+                    ? new java.net.Proxy(java.net.Proxy.Type.SOCKS, new java.net.InetSocketAddress("127.0.0.1", 7890))
+                    : java.net.Proxy.NO_PROXY;
+                java.net.URL url = new java.net.URL("http://ip-api.com/json/?fields=status,country,countryCode,query");
+                java.net.HttpURLConnection conn = (java.net.HttpURLConnection) url.openConnection(proxy);
+                conn.setConnectTimeout(6000);
+                conn.setReadTimeout(6000);
+                conn.setRequestProperty("User-Agent", "PeaceAssistant");
+                StringBuilder sb = new StringBuilder();
+                try (java.io.BufferedReader reader = new java.io.BufferedReader(
+                    new java.io.InputStreamReader(conn.getInputStream(), "UTF-8"))) {
+                    String line;
+                    while ((line = reader.readLine()) != null) {
+                        sb.append(line);
+                    }
+                }
+                conn.disconnect();
+                org.json.JSONObject json = new org.json.JSONObject(sb.toString());
+                String ip = json.optString("query", "");
+                String country = json.optString("country", "");
+                if (ip.isEmpty()) {
+                    result = "出口 IP：检测失败";
+                } else {
+                    result = (proxied ? "出口 IP：" : "本机 IP（未开代理）：") + ip
+                        + (country.isEmpty() ? "" : "（" + country + "）");
+                }
+            } catch (Throwable t) {
+                result = "出口 IP：检测失败（" + t.getClass().getSimpleName() + "）";
+            }
+            final String value = result;
+            runOnUiThread(() -> {
+                ipText.setText(value);
+                ThemeUtil.setIpInfo(this, value);
+            });
+        }, "ip-check").start();
+    }
     private void toast(String text) {
         android.widget.Toast.makeText(this, text, android.widget.Toast.LENGTH_SHORT).show();
     }

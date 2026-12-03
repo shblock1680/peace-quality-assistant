@@ -97,6 +97,61 @@
                     android:layout_marginTop="10dp"
                     android:text="当前节点：未选择（直连）"
                     android:textAppearance="@style/MetaText" />
+
+                <TextView
+                    android:id="@+id/trafficText"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp"
+                    android:text="剩余流量：未知"
+                    android:textAppearance="@style/MetaText" />
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="10dp"
+                    android:layout_marginTop="6dp"
+                    android:background="#33FFFFFF"
+                    android:orientation="horizontal">
+
+                    <View
+                        android:id="@+id/usedBar"
+                        android:layout_width="0dp"
+                        android:layout_height="match_parent"
+                        android:layout_weight="0"
+                        android:background="#FF2F80ED" />
+
+                    <View
+                        android:id="@+id/freeBar"
+                        android:layout_width="0dp"
+                        android:layout_height="match_parent"
+                        android:layout_weight="100"
+                        android:background="#00000000" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        android:id="@+id/ipText"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:text="出口 IP：未检测"
+                        android:textAppearance="@style/MetaText" />
+
+                    <com.pubgquality.assistant.GlassButton
+                        android:id="@+id/btnCheckIp"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:minWidth="0dp"
+                        android:paddingHorizontal="14dp"
+                        android:text="检测 IP"
+                        android:textSize="12sp" />
+                </LinearLayout>
             </LinearLayout>
         </com.pubgquality.assistant.GlassCard>
 
