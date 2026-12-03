@@ -68,8 +68,20 @@ public final class ProxyConfig {
     /** 拉取订阅并解析 subscription-userinfo（上传/下载/总量）。 */
     public static String fetch(String url, android.content.Context context) throws Exception {
         String[] agents = {"clash-verge/v1.7.7", "Clash/v1.18.0", "clash.meta/v1.18.0"};
+        Throwable lastError = null;
         for (String agent : agents) {
-            String result = fetchOnce(url, agent, context);
+            String result = null;
+            try {
+                result = fetchOnce(url, agent, context);
+            } catch (Throwable t) {
+                lastError = t;
+                try {
+                    // 直连被拦（如机场按 IP 拒绝）时，尝试系统的全局代理
+                    result = fetchOnce(url, agent, context, true);
+                } catch (Throwable t2) {
+                    lastError = t2;
+                }
+            }
             String info = lastUserInfo;
             if (result != null && (context == null || (info != null && !info.isEmpty()))) {
                 return result;
@@ -80,17 +92,33 @@ public final class ProxyConfig {
                 }
             }
         }
-        return lastResult == null ? "" : lastResult;
+        if (lastResult != null) {
+            return lastResult;
+        }
+        if (lastError != null) {
+            throw new IllegalStateException(lastError.getMessage());
+        }
+        return "";
     }
 
     private static String lastResult;
     private static String lastUserInfo;
 
     private static String fetchOnce(String url, String userAgent, android.content.Context context) throws Exception {
-        HttpURLConnection conn = (HttpURLConnection) ProxyUtil.openWithoutProxy(new URL(url));
+        return fetchOnce(url, userAgent, context, false);
+    }
+
+    private static String fetchOnce(String url, String userAgent, android.content.Context context,
+                                   boolean useSystemProxy) throws Exception {
+        java.net.URL target = new URL(url);
+        HttpURLConnection conn = useSystemProxy
+            ? (HttpURLConnection) target.openConnection()
+            : (HttpURLConnection) ProxyUtil.openWithoutProxy(target);
         conn.setConnectTimeout(10000);
         conn.setReadTimeout(15000);
         conn.setRequestProperty("User-Agent", userAgent);
+        conn.setRequestProperty("Accept", "*/*");
+        conn.setRequestProperty("Accept-Language", "zh-CN,zh;q=0.9,en;q=0.8");
         String userInfo = conn.getHeaderField("subscription-userinfo");
         lastUserInfo = userInfo;
         if (conn.getResponseCode() != 200) {

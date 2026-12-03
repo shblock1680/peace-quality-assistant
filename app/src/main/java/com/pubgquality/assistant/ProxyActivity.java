@@ -236,7 +236,11 @@ public class ProxyActivity extends AppCompatActivity {
                     toast("订阅解析完成：" + nodes.size() + " 个节点");
                 });
             } catch (Throwable t) {
-                runOnUiThread(() -> toast("拉取失败：" + t.getMessage()));
+                runOnUiThread(() -> {
+                    toast("拉取失败：" + t.getMessage());
+                    android.widget.TextView status = findViewById(R.id.subStatus);
+                    status.setText("拉取失败：" + t.getMessage());
+                });
             }
         }, "sub-fetch").start();
     }

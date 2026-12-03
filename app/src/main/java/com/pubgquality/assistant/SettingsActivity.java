@@ -71,6 +71,7 @@ public class SettingsActivity extends AppCompatActivity {
         modeChips = findViewById(R.id.modeChips);
         sliderOpacity = findViewById(R.id.sliderOpacity);
         etApiUrl = findViewById(R.id.etApiUrl);
+        findViewById(R.id.btnApiTemplate).setOnClickListener(v -> showApiTemplates());
         etApiKey = findViewById(R.id.etApiKey);
         etModel = findViewById(R.id.etModel);
         modelStatus = findViewById(R.id.modelStatus);
@@ -342,6 +343,47 @@ public class SettingsActivity extends AppCompatActivity {
         Toast.makeText(this, message, Toast.LENGTH_SHORT).show();
     }
 
+    /** 常用 AI 服务商的 OpenAI 兼容接口地址模板。 */
+    private void showApiTemplates() {
+        final String[] names = {
+            "DeepSeek（深度求索）",
+            "OpenAI",
+            "通义千问（DashScope 兼容模式）",
+            "月之暗面 Kimi",
+            "智谱 GLM",
+            "硅基流动 SiliconFlow",
+            "火山方舟（豆包）",
+            "Google Gemini（OpenAI 兼容）",
+            "OpenRouter",
+            "本地 Ollama",
+        };
+        final String[] urls = {
+            "https://api.deepseek.com/v1/chat/completions",
+            "https://api.openai.com/v1/chat/completions",
+            "https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions",
+            "https://api.moonshot.cn/v1/chat/completions",
+            "https://open.bigmodel.cn/api/paas/v4/chat/completions",
+            "https://api.siliconflow.cn/v1/chat/completions",
+            "https://ark.cn-beijing.volces.com/api/v3/chat/completions",
+            "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions",
+            "https://openrouter.ai/api/v1/chat/completions",
+            "http://127.0.0.1:11434/v1/chat/completions",
+        };
+        CharSequence[] labels = new CharSequence[names.length];
+        for (int i = 0; i < names.length; i++) {
+            android.text.SpannableString span = new android.text.SpannableString(
+                names[i] + "\n" + urls[i]);
+            span.setSpan(new android.text.style.RelativeSizeSpan(0.82f), names[i].length(), span.length(),
+                android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            span.setSpan(new android.text.style.ForegroundColorSpan(0xFF8A8F98),
+                names[i].length(), span.length(), android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            labels[i] = span;
+        }
+        GlassDialog.list(this, "选择接口模板", labels, -1, false, null, null, which -> {
+            etApiUrl.setText(urls[which]);
+            toast("已填入：" + names[which]);
+        });
+    }
     private void applyStyle(String style) {
         UpdateChecker.setCurrentActivity(this);
         ThemeUtil.setStyle(this, style);
