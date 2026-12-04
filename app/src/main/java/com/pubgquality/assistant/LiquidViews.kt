@@ -1,5 +1,6 @@
 package com.pubgquality.assistant
 
+import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
 import android.widget.FrameLayout
@@ -12,6 +13,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.text.TextStyle
@@ -71,9 +73,14 @@ object LiquidViews {
         parent.removeView(button)
         parent.addView(frame, index, params)
 
-        button.layoutParams = FrameLayout.LayoutParams(
-            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT
-        )
+        // 原按钮在包装内恢复自然尺寸：MATCH_PARENT 会把它和 ComposeView 撑满整行，
+        // 导致同排的输入框/文字被挤没（AI 页空白、搜索框点不了的根因）
+        val matchW = params.width == ViewGroup.LayoutParams.MATCH_PARENT ||
+            (params is android.widget.LinearLayout.LayoutParams && params.weight > 0f)
+        val matchH = params.height == ViewGroup.LayoutParams.MATCH_PARENT
+        val innerW = if (matchW) ViewGroup.LayoutParams.MATCH_PARENT else ViewGroup.LayoutParams.WRAP_CONTENT
+        val innerH = if (matchH) ViewGroup.LayoutParams.MATCH_PARENT else ViewGroup.LayoutParams.WRAP_CONTENT
+        button.layoutParams = FrameLayout.LayoutParams(innerW, innerH, Gravity.CENTER)
         frame.addView(button)
         button.alpha = 0f
 
@@ -84,12 +91,7 @@ object LiquidViews {
         val cv = ComposeView(context)
         cv.clipChildren = false
         cv.clipToPadding = false
-        frame.addView(
-            cv,
-            FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT
-            )
-        )
+        frame.addView(cv, FrameLayout.LayoutParams(innerW, innerH, Gravity.CENTER))
         cv.setContent {
             LaunchedEffect(button) {
                 while (true) {
@@ -103,13 +105,21 @@ object LiquidViews {
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 LiquidButton(
                     onClick = { if (button.isEnabled) button.performClick() },
-                    backdrop = backdrop
+                    backdrop = backdrop,
+                    modifier = if (matchW) Modifier.fillMaxWidth() else Modifier
                 ) {
+                    // 透明文字只用于撑尺寸，避免文字被玻璃效果层二次光栅化发虚
                     BasicText(
                         text.value,
+                        modifier = Modifier.alpha(0f),
                         style = TextStyle(textColor.value, textSize)
                     )
                 }
+                // 清晰文字单独画在玻璃层之上
+                BasicText(
+                    text.value,
+                    style = TextStyle(textColor.value, textSize)
+                )
             }
         }
     }

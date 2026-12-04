@@ -58,7 +58,7 @@ fun LiquidButton(
                 effects = {
                     vibrancy()
                     blur(2f.dp.toPx())
-                    lens(12f.dp.toPx(), 24f.dp.toPx())
+                    lens(12f.dp.toPx(), 24f.dp.toPx(), chromaticAberration = true)
                 },
                 layerBlock = if (isInteractive) {
                     {

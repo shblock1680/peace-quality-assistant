@@ -712,3 +712,8 @@
 
 - Compose 底栏与玻璃组件持续打磨
 - 版本号进入 15.x 系列
+
+## v15.1 — 玻璃控件继续迁移 Compose
+
+- LiquidViews.kt 与 RealGlassNav.kt 继续调整
+- Java 玻璃组件的调用点同步更新
