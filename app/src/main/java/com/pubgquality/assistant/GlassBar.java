@@ -321,7 +321,7 @@ public class GlassBar extends LinearLayout {
             View root = GlassBackdrop.contentRootOf(this);
             if (root != null) {
                 backdrop = GlassBackdrop.of(root);
-                if (backdrop.ensure(root)) {
+                if (backdrop.ensure(root, this)) {
                     glass = resolveGlassShader(backdrop, radius);
                 }
             }
@@ -330,6 +330,7 @@ public class GlassBar extends LinearLayout {
         canvas.save();
         canvas.clipPath(clipPath);
         if (glass != null) {
+            canvas.drawRoundRect(rect, radius, radius, bodyPaint);
             glassPaint.setShader(glass);
             canvas.drawRoundRect(rect, radius, radius, glassPaint);
         } else {

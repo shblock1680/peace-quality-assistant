@@ -85,19 +85,19 @@ public class GlassCard extends FrameLayout {
     }
 
     private void buildPaints() {
-        base.setColor(night ? 0x1FFFFFFF : 0x8CFFFFFF);
+        base.setColor(night ? 0x1FFFFFFF : 0xF2F3F5F9);
         sheen.setShader(new LinearGradient(0, 0, 1, 1,
             new int[]{night ? 0x40FFFFFF : 0x66FFFFFF, 0x00FFFFFF, 0x00FFFFFF},
             new float[]{0f, 0.35f, 1f}, Shader.TileMode.CLAMP));
         sheen.setAlpha(120);
         rim.setStyle(Paint.Style.STROKE);
         rim.setStrokeWidth(dp(1));
-        rim.setColor(night ? 0x33FFFFFF : 0x99FFFFFF);
+        rim.setColor(night ? 0x33FFFFFF : 0x33FFFFFF);
         inner.setStyle(Paint.Style.STROKE);
         inner.setColor(night ? 0x22000000 : 0x14000000);
         border.setStyle(Paint.Style.STROKE);
         border.setStrokeWidth(dp(1));
-        border.setColor(night ? 0x22FFFFFF : 0x12FFFFFF);
+        border.setColor(night ? 0x22FFFFFF : 0x22000000);
         glow.setColor(night ? 0x14000000 : 0x0D000000);
     }
 
@@ -163,10 +163,12 @@ public class GlassCard extends FrameLayout {
             android.view.View root = GlassBackdrop.contentRootOf(this);
             GlassBackdrop backdrop = GlassBackdrop.of(root);
             shaderPaint.setShader(null);
-            if (backdrop.ensure(root)) {
+            if (backdrop.ensure(root, this)) {
                 shaderPaint.setShader(backdrop.shaderFor(this, corner, 16f, 32f, 0, false, false));
             }
             if (shaderPaint.getShader() != null) {
+                // 先铺玻璃底色：背景采样失败时也不会变成隐形卡片
+                canvas.drawRoundRect(rect, corner, corner, base);
                 canvas.drawRoundRect(rect, corner, corner, shaderPaint);
                 backdrop.drawHighlight(canvas, this, rect, corner);
                 canvas.drawRoundRect(rect, corner, corner, border);

@@ -105,10 +105,10 @@ public class GlassButton extends MaterialButton {
     }
 
     private void build() {
-        base.setColor(night ? 0x26FFFFFF : 0xA6FFFFFF);
+        base.setColor(night ? 0x26FFFFFF : 0xF2FFFFFF);
         rim.setStyle(Paint.Style.STROKE);
         rim.setStrokeWidth(dp(1));
-        rim.setColor(night ? 0x33FFFFFF : 0xCCFFFFFF);
+        rim.setColor(night ? 0x33FFFFFF : 0x33000000);
         inner.setStyle(Paint.Style.STROKE);
         inner.setStrokeWidth(dp(2));
         inner.setColor(night ? 0x1A000000 : 0x10000000);
@@ -179,14 +179,16 @@ public class GlassButton extends MaterialButton {
             android.view.View root = GlassBackdrop.contentRootOf(this);
             GlassBackdrop backdrop = GlassBackdrop.of(root);
             android.graphics.Shader shader = null;
-            if (backdrop.ensure(root)) {
+            if (backdrop.ensure(root, this)) {
                 shader = backdrop.shaderFor(this, corner, 12f, 24f, 0, false, true);
             }
             if (shader != null) {
+                canvas.drawRoundRect(rect, corner, corner, base);
                 glassPaint.setShader(shader);
                 canvas.drawRoundRect(rect, corner, corner, glassPaint);
                 // 库的 Highlight.Default：白色 50% Plus 叠加细边
                 backdrop.drawHighlight(canvas, this, rect, corner);
+                canvas.drawRoundRect(rect, corner, corner, rim);
                 super.onDraw(canvas);
                 return;
             }

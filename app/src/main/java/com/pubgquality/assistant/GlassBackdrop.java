@@ -122,6 +122,11 @@ public final class GlassBackdrop {
      * 间隔较长或停手后的补帧才做 vibrancy + blur 精修。返回是否可用。
      */
     public boolean ensure(View contentRoot) {
+        return ensure(contentRoot, null);
+    }
+
+    /** 抓帧时把自己裁掉，避免玻璃采样到自身导致发灰/发白。 */
+    public boolean ensure(View contentRoot, View self) {
         if (contentRoot == null) {
             return false;
         }
@@ -170,8 +175,23 @@ public final class GlassBackdrop {
                 }
                 canvas.drawColor(bg);
             }
-            // 抓页面真实内容（对应库的 layerBackdrop 全帧捕获）
-            contentRoot.draw(canvas);
+            // 抓页面真实内容，但把自己这块裁掉，避免自采样
+            if (self != null && self.getWidth() > 0 && self.getHeight() > 0) {
+                int[] rl = new int[2];
+                int[] sl = new int[2];
+                contentRoot.getLocationInWindow(rl);
+                self.getLocationInWindow(sl);
+                float left = (sl[0] - rl[0]) * (bw / (float) w);
+                float top = (sl[1] - rl[1]) * (bh / (float) h);
+                float right = left + self.getWidth() * (bw / (float) w);
+                float bottom = top + self.getHeight() * (bh / (float) h);
+                canvas.save();
+                canvas.clipRect(left, top, right, bottom, android.graphics.Region.Op.DIFFERENCE);
+                contentRoot.draw(canvas);
+                canvas.restore();
+            } else {
+                contentRoot.draw(canvas);
+            }
             capturedW = w;
             capturedH = h;
 
