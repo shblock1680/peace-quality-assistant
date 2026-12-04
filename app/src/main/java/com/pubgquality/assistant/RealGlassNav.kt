@@ -87,11 +87,13 @@ object RealGlassNav {
             sx = loc[0]
             sy = loc[1]
             GlassBackdrop.capturing = true
+            // INVISIBLE 才会在 ViewGroup 绘制时彻底跳过；alpha=0 某些路径仍会执行 draw，
+            // Compose 覆盖层画进软件画布可能抛异常，把抓帧循环打死（玻璃定格成旧帧）
             val hidden = ArrayList<View>()
             synchronized(overlays) {
                 for (v in overlays.keys) {
-                    if (v.isAttachedToWindow && v.alpha != 0f) {
-                        v.alpha = 0f
+                    if (v.isAttachedToWindow && v.visibility == View.VISIBLE) {
+                        v.visibility = View.INVISIBLE
                         hidden.add(v)
                     }
                 }
@@ -101,9 +103,11 @@ object RealGlassNav {
             } catch (t: Throwable) {
                 // 单个视图绘制失败不能中断抓帧循环，否则玻璃就定格成静帧
             } finally {
-                for (v in hidden) v.alpha = 1f
+                for (v in hidden) v.visibility = View.VISIBLE
                 GlassBackdrop.capturing = false
             }
+            // 每次换新的 ImageBitmap 包装，避免纹理缓存导致玻璃不更新
+            image = bmp.asImageBitmap()
             frame.intValue++
         }
 
