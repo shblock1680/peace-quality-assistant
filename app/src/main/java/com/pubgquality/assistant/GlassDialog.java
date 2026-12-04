@@ -20,7 +20,7 @@ public final class GlassDialog {
 
     public static void confirm(Context context, String title, String message,
                                String positive, Runnable onPositive) {
-        final Dialog dialog = new Dialog(context);
+        final Dialog dialog = new androidx.appcompat.app.AppCompatDialog(context);
         dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
         int pad = dp(context, 20);
 
@@ -87,6 +87,9 @@ public final class GlassDialog {
             window.setAttributes(params);
         }
         dialog.show();
+        if (ThemeUtil.isGlassStyle(context)) {
+            RealGlassNav.attachDialog(card);
+        }
         if (window != null) {
             window.setLayout(Math.round(context.getResources().getDisplayMetrics().widthPixels * 0.9f),
                 WindowManager.LayoutParams.WRAP_CONTENT);
@@ -96,7 +99,7 @@ public final class GlassDialog {
     public static void confirm(Context context, String title, String message,
                                String positive, Runnable onPositive,
                                String negative, Runnable onNegative) {
-        final Dialog dialog = new Dialog(context);
+        final Dialog dialog = new androidx.appcompat.app.AppCompatDialog(context);
         dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
         int pad = dp(context, 20);
 
@@ -174,6 +177,9 @@ public final class GlassDialog {
             window.setAttributes(params);
         }
         dialog.show();
+        if (ThemeUtil.isGlassStyle(context)) {
+            RealGlassNav.attachDialog(card);
+        }
         if (window != null) {
             window.setLayout(Math.round(context.getResources().getDisplayMetrics().widthPixels * 0.9f),
                 WindowManager.LayoutParams.WRAP_CONTENT);
@@ -188,7 +194,7 @@ public final class GlassDialog {
     /** 液态玻璃列表弹窗：radio=true 显示单选圆点；neutral 可为空。 */
     public static void list(Context context, String title, CharSequence[] items, int checked,
                             boolean radio, String neutral, Runnable onNeutral, OnPick onPick) {
-        final Dialog dialog = new Dialog(context);
+        final Dialog dialog = new androidx.appcompat.app.AppCompatDialog(context);
         dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
         int pad = dp(context, 20);
 
@@ -289,6 +295,9 @@ public final class GlassDialog {
             window.setAttributes(params);
         }
         dialog.show();
+        if (ThemeUtil.isGlassStyle(context)) {
+            RealGlassNav.attachDialog(card);
+        }
         if (window != null) {
             window.setLayout(Math.round(context.getResources().getDisplayMetrics().widthPixels * 0.9f),
                 WindowManager.LayoutParams.WRAP_CONTENT);
@@ -298,7 +307,7 @@ public final class GlassDialog {
     /** 玻璃输入框弹窗（多行文本编辑器）。 */
     public static void input(Context context, String title, String initial, String positive,
                              java.util.function.Consumer<String> onPositive) {
-        final Dialog dialog = new Dialog(context);
+        final Dialog dialog = new androidx.appcompat.app.AppCompatDialog(context);
         dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
         int pad = dp(context, 20);
 
@@ -374,6 +383,9 @@ public final class GlassDialog {
             window.setAttributes(params);
         }
         dialog.show();
+        if (ThemeUtil.isGlassStyle(context)) {
+            RealGlassNav.attachDialog(card);
+        }
         if (window != null) {
             window.setLayout(Math.round(context.getResources().getDisplayMetrics().widthPixels * 0.9f),
                 WindowManager.LayoutParams.WRAP_CONTENT);

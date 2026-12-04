@@ -37,6 +37,10 @@ public final class GlassNav {
         if (scroll != null) {
             scroll.setPadding(scroll.getPaddingLeft(), scroll.getPaddingTop(),
                 scroll.getPaddingRight(), scroll.getPaddingBottom() + dp(activity, 96));
+            // 允许内容滚进底部留白区域，玻璃底栏才能透出滚动的内容（设置页不透明的根因）
+            if (scroll instanceof ViewGroup) {
+                ((ViewGroup) scroll).setClipToPadding(false);
+            }
         } else {
             for (int i = 0; i < content.getChildCount(); i++) {
                 View child = content.getChildAt(i);

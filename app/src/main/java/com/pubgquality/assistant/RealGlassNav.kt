@@ -98,10 +98,23 @@ object RealGlassNav {
         }
     }
 
+    private class Env(val backdrop: ViewBackdrop) {
+        var captureStarted = false
+    }
+
+    private val envs = java.util.WeakHashMap<Activity, Env>()
+
     @JvmStatic
     fun attachBar(activity: Activity, content: FrameLayout, selected: Int) {
         val source = content.getChildAt(0) ?: return
-        val backdrop = ViewBackdrop(source)
+        val env = envs.getOrPut(activity) { Env(ViewBackdrop(source)) }
+        val backdrop = env.backdrop
+
+        // 整页共享一个抓帧循环，底栏 / 按钮 / 开关共用同一份实时背景
+        if (!env.captureStarted) {
+            env.captureStarted = true
+            startCapture(content, backdrop)
+        }
 
         val cv = ComposeView(activity)
         cv.id = R.id.glassBar
@@ -110,28 +123,6 @@ object RealGlassNav {
         // 父容器也不能裁剪，否则按压放大时底栏/胶囊超出自身矩形的部分会被切掉
         content.clipChildren = false
         content.clipToPadding = false
-
-        val choreo = Choreographer.getInstance()
-        var last = 0L
-        val callback = object : Choreographer.FrameCallback {
-            override fun doFrame(frameTimeNanos: Long) {
-                if (!cv.isAttachedToWindow) return
-                if (frameTimeNanos - last >= 33_000_000L) {
-                    last = frameTimeNanos
-                    backdrop.capture()
-                }
-                choreo.postFrameCallback(this)
-            }
-        }
-        cv.addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
-            override fun onViewAttachedToWindow(v: View) {
-                choreo.postFrameCallback(callback)
-            }
-
-            override fun onViewDetachedFromWindow(v: View) {
-                choreo.removeFrameCallback(callback)
-            }
-        })
 
         // 视图加高到 88dp：64dp 内容居中，四周各留 12dp 给按压放大（胶囊 56dp→78dp）
         val params = FrameLayout.LayoutParams(
@@ -144,6 +135,42 @@ object RealGlassNav {
         cv.setContent {
             GlassBarContent(activity, backdrop, selected)
         }
+
+        // 按钮 / 开关也换成原版 LiquidButton / LiquidToggle
+        LiquidViews.wrapTree(content, backdrop)
+    }
+
+    /** 弹窗使用：以弹窗自身内容为背景源，替换其中的按钮等组件。 */
+    @JvmStatic
+    fun attachDialog(root: View) {
+        val backdrop = ViewBackdrop(root)
+        startCapture(root, backdrop)
+        LiquidViews.wrapTree(root, backdrop)
+    }
+
+    private fun startCapture(target: View, backdrop: ViewBackdrop) {
+        val choreo = Choreographer.getInstance()
+        var last = 0L
+        val callback = object : Choreographer.FrameCallback {
+            override fun doFrame(frameTimeNanos: Long) {
+                if (!target.isAttachedToWindow) return
+                if (frameTimeNanos - last >= 33_000_000L) {
+                    last = frameTimeNanos
+                    backdrop.capture()
+                }
+                choreo.postFrameCallback(this)
+            }
+        }
+        target.addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
+            override fun onViewAttachedToWindow(v: View) {
+                choreo.postFrameCallback(callback)
+            }
+
+            override fun onViewDetachedFromWindow(v: View) {
+                choreo.removeFrameCallback(callback)
+            }
+        })
+        if (target.isAttachedToWindow) choreo.postFrameCallback(callback)
     }
 
     @Composable

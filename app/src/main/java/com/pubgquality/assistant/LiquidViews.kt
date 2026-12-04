@@ -1,0 +1,234 @@
+package com.pubgquality.assistant
+
+import android.view.View
+import android.view.ViewGroup
+import android.widget.FrameLayout
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.unit.sp
+import com.google.android.material.materialswitch.MaterialSwitch
+import com.google.android.material.slider.Slider
+import com.kyant.backdrop.Backdrop
+import com.kyant.backdrop.catalog.components.LiquidButton
+import com.kyant.backdrop.catalog.components.LiquidSlider
+import com.kyant.backdrop.catalog.components.LiquidToggle
+import kotlinx.coroutines.delay
+
+/**
+ * 把现有 View 按钮/开关/滑块原位替换成 Backdrop Catalog 原版组件。
+ * 原 View 保留在树里（透明），id、监听器、状态逻辑全部不变；
+ * 上层 ComposeView 负责原版液态玻璃的显示与交互。
+ */
+object LiquidViews {
+
+    fun wrapTree(root: View, backdrop: Backdrop) {
+        if (root is ComposeView) return
+        if (root is GlassButton) {
+            wrapButton(root, backdrop)
+            return
+        }
+        if (root is MaterialSwitch) {
+            wrapSwitch(root, backdrop)
+            return
+        }
+        if (root is Slider) {
+            wrapSlider(root, backdrop)
+            return
+        }
+        if (root is ViewGroup) {
+            // 先复制一份，包装过程会改子列表
+            val children = (0 until root.childCount).map { root.getChildAt(it) }
+            for (child in children) {
+                wrapTree(child, backdrop)
+            }
+        }
+    }
+
+    /** 原视图不可见/移除时，Compose 覆盖层同步隐藏。 */
+    private fun syncVisibility(original: View, cv: ComposeView) {
+        cv.visibility = original.visibility
+    }
+
+    private fun wrapButton(button: GlassButton, backdrop: Backdrop) {
+        val parent = button.parent as? ViewGroup ?: return
+        val index = parent.indexOfChild(button)
+        val params = button.layoutParams ?: return
+        val context = button.context
+
+        val frame = FrameLayout(context)
+        frame.clipChildren = false
+        frame.clipToPadding = false
+        parent.removeView(button)
+        parent.addView(frame, index, params)
+
+        button.layoutParams = FrameLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT
+        )
+        frame.addView(button)
+        button.alpha = 0f
+
+        val text = mutableStateOf(button.text.toString())
+        val textColor = mutableStateOf(Color(button.currentTextColor))
+        val textSize = (button.textSize / context.resources.displayMetrics.scaledDensity).sp
+
+        val cv = ComposeView(context)
+        cv.clipChildren = false
+        cv.clipToPadding = false
+        frame.addView(
+            cv,
+            FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT
+            )
+        )
+        cv.setContent {
+            LaunchedEffect(button) {
+                while (true) {
+                    if (text.value != button.text.toString()) text.value = button.text.toString()
+                    val c = Color(button.currentTextColor)
+                    if (textColor.value != c) textColor.value = c
+                    syncVisibility(button, cv)
+                    delay(300)
+                }
+            }
+            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                LiquidButton(
+                    onClick = { if (button.isEnabled) button.performClick() },
+                    backdrop = backdrop
+                ) {
+                    BasicText(
+                        text.value,
+                        style = TextStyle(textColor.value, textSize)
+                    )
+                }
+            }
+        }
+    }
+
+    private fun wrapSwitch(switch: MaterialSwitch, backdrop: Backdrop) {
+        val parent = switch.parent as? ViewGroup ?: return
+        val index = parent.indexOfChild(switch)
+        val params = switch.layoutParams ?: return
+        val context = switch.context
+
+        val frame = FrameLayout(context)
+        frame.clipChildren = false
+        frame.clipToPadding = false
+        parent.removeView(switch)
+        parent.addView(frame, index, params)
+
+        switch.layoutParams = FrameLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT
+        )
+        frame.addView(switch)
+        switch.alpha = 0f
+
+        val checked = mutableStateOf(switch.isChecked)
+        val label = switch.text?.toString() ?: ""
+        val labelColor = Color(switch.currentTextColor)
+        val labelSize = (switch.textSize / context.resources.displayMetrics.scaledDensity).sp
+
+        val cv = ComposeView(context)
+        cv.clipChildren = false
+        cv.clipToPadding = false
+        frame.addView(
+            cv,
+            FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT
+            )
+        )
+        cv.setContent {
+            // 原开关被隐藏后，文字标签由 Compose 绘制；状态轮询同步（外部代码可能直接改 isChecked）
+            LaunchedEffect(switch) {
+                while (true) {
+                    if (checked.value != switch.isChecked) checked.value = switch.isChecked
+                    syncVisibility(switch, cv)
+                    delay(300)
+                }
+            }
+            Row(
+                Modifier.fillMaxSize(),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                if (label.isNotEmpty()) {
+                    BasicText(
+                        label,
+                        modifier = Modifier.weight(1f),
+                        style = TextStyle(labelColor, labelSize)
+                    )
+                }
+                LiquidToggle(
+                    selected = { checked.value },
+                    onSelect = { value ->
+                        checked.value = value
+                        if (switch.isChecked != value) switch.isChecked = value
+                    },
+                    backdrop = backdrop
+                )
+            }
+        }
+    }
+
+    private fun wrapSlider(slider: Slider, backdrop: Backdrop) {
+        val parent = slider.parent as? ViewGroup ?: return
+        val index = parent.indexOfChild(slider)
+        val params = slider.layoutParams ?: return
+        val context = slider.context
+
+        val frame = FrameLayout(context)
+        frame.clipChildren = false
+        frame.clipToPadding = false
+        parent.removeView(slider)
+        parent.addView(frame, index, params)
+
+        slider.layoutParams = FrameLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT
+        )
+        frame.addView(slider)
+        slider.alpha = 0f
+
+        val value = mutableStateOf(slider.value)
+
+        val cv = ComposeView(context)
+        cv.clipChildren = false
+        cv.clipToPadding = false
+        frame.addView(
+            cv,
+            FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT
+            )
+        )
+        cv.setContent {
+            LaunchedEffect(slider) {
+                while (true) {
+                    if (value.value != slider.value) value.value = slider.value
+                    syncVisibility(slider, cv)
+                    delay(300)
+                }
+            }
+            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                LiquidSlider(
+                    value = { value.value },
+                    onValueChange = { v ->
+                        // 写回原 Slider（自动吸附 stepSize 并触发原监听器）
+                        slider.value = v
+                        value.value = slider.value
+                    },
+                    valueRange = slider.valueFrom..slider.valueTo,
+                    visibilityThreshold = 0.001f,
+                    backdrop = backdrop,
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
+        }
+    }
+}
