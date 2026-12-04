@@ -168,6 +168,12 @@ public class GlassButton extends MaterialButton {
 
     @Override
     protected void onDraw(Canvas canvas) {
+        // 抓帧时玻璃本体不绘制：背景帧里需要是玻璃下面的真实内容，
+        // 否则浅色模式的白色降级底会把内容盖住，透出来一片白
+        if (GlassBackdrop.capturing && !material) {
+            super.onDraw(canvas);
+            return;
+        }
         if (material) {
             float r = classic ? dp(14) : Math.min(getHeight(), getWidth()) / 2f;
             canvas.drawRoundRect(rect, r, r, materialPaint);

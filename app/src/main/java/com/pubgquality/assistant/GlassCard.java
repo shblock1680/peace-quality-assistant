@@ -152,6 +152,12 @@ public class GlassCard extends FrameLayout {
 
     @Override
     protected void onDraw(Canvas canvas) {
+        // 抓帧时玻璃本体不绘制：背景帧里需要是玻璃下面的真实内容，
+        // 否则浅色模式的白色降级底会把内容盖住，底栏透出来一片白
+        if (GlassBackdrop.capturing && !material) {
+            super.onDraw(canvas);
+            return;
+        }
         if (material) {
             canvas.drawRoundRect(rect, corner, corner, materialPaint);
             canvas.drawRoundRect(rect, corner, corner, materialStroke);
