@@ -107,6 +107,9 @@ object RealGlassNav {
         cv.id = R.id.glassBar
         cv.clipChildren = false
         cv.clipToPadding = false
+        // 父容器也不能裁剪，否则按压放大时底栏/胶囊超出自身矩形的部分会被切掉
+        content.clipChildren = false
+        content.clipToPadding = false
 
         val choreo = Choreographer.getInstance()
         var last = 0L
@@ -130,11 +133,12 @@ object RealGlassNav {
             }
         })
 
+        // 视图加高到 88dp：64dp 内容居中，四周各留 12dp 给按压放大（胶囊 56dp→78dp）
         val params = FrameLayout.LayoutParams(
-            ViewGroup.LayoutParams.MATCH_PARENT, dp(activity, 64)
+            ViewGroup.LayoutParams.MATCH_PARENT, dp(activity, 88)
         )
         params.gravity = Gravity.BOTTOM
-        params.setMargins(dp(activity, 16), 0, dp(activity, 16), dp(activity, 14))
+        params.setMargins(dp(activity, 16), 0, dp(activity, 16), dp(activity, 2))
         content.addView(cv, params)
 
         cv.setContent {
