@@ -10,6 +10,7 @@ import android.view.ViewGroup
 import android.widget.FrameLayout
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
@@ -27,7 +28,7 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.layout.LayoutCoordinates
-import androidx.compose.ui.layout.positionInWindow
+import androidx.compose.ui.layout.positionOnScreen
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.TextStyle
@@ -35,6 +36,10 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.kyant.backdrop.Backdrop
+import com.kyant.backdrop.drawBackdrop
+import com.kyant.backdrop.effects.blur
+import com.kyant.backdrop.effects.colorControls
+import com.kyant.backdrop.effects.lens
 import com.kyant.backdrop.catalog.components.LiquidBottomTab
 import com.kyant.backdrop.catalog.components.LiquidBottomTabs
 
@@ -43,6 +48,13 @@ import com.kyant.backdrop.catalog.components.LiquidBottomTabs
  * 玻璃效果 100% 由原库渲染，这里只负责把现有 View 界面的实时画面喂给它。
  */
 object RealGlassNav {
+
+    /** 所有玻璃覆盖层登记于此：抓帧时必须隐藏，否则玻璃会折射上一帧的玻璃（杂乱反馈）。 */
+    private val overlays = java.util.WeakHashMap<View, Boolean>()
+
+    fun registerOverlay(v: View) {
+        synchronized(overlays) { overlays[v] = true }
+    }
 
     /** 把现有 View 内容作为原库 Backdrop：玻璃直接采样真实界面，逐帧更新。 */
     class ViewBackdrop(private val source: View) : Backdrop {
@@ -71,13 +83,25 @@ object RealGlassNav {
                 if (ThemeUtil.isNight(source.context)) android.graphics.Color.BLACK
                 else android.graphics.Color.WHITE
             )
-            source.getLocationInWindow(loc)
+            source.getLocationOnScreen(loc)
             sx = loc[0]
             sy = loc[1]
             GlassBackdrop.capturing = true
+            val hidden = ArrayList<View>()
+            synchronized(overlays) {
+                for (v in overlays.keys) {
+                    if (v.isAttachedToWindow && v.alpha != 0f) {
+                        v.alpha = 0f
+                        hidden.add(v)
+                    }
+                }
+            }
             try {
                 source.draw(canvas)
+            } catch (t: Throwable) {
+                // 单个视图绘制失败不能中断抓帧循环，否则玻璃就定格成静帧
             } finally {
+                for (v in hidden) v.alpha = 1f
                 GlassBackdrop.capturing = false
             }
             frame.intValue++
@@ -91,7 +115,7 @@ object RealGlassNav {
             frame.intValue // 订阅帧更新，画面变化时重绘玻璃
             val img = image ?: return
             val coords = coordinates ?: return
-            val pos = coords.positionInWindow()
+            val pos = coords.positionOnScreen()
             withTransform({ translate(sx - pos.x, sy - pos.y) }) {
                 drawImage(img)
             }
@@ -120,6 +144,7 @@ object RealGlassNav {
         cv.id = R.id.glassBar
         cv.clipChildren = false
         cv.clipToPadding = false
+        registerOverlay(cv)
         // 父容器也不能裁剪，否则按压放大时底栏/胶囊超出自身矩形的部分会被切掉
         content.clipChildren = false
         content.clipToPadding = false
@@ -140,12 +165,64 @@ object RealGlassNav {
         LiquidViews.wrapTree(content, backdrop)
     }
 
-    /** 弹窗使用：以弹窗自身内容为背景源，替换其中的按钮等组件。 */
+    /** 弹窗使用：玻璃采样弹窗背后的 Activity 内容，卡片和按钮都是原版液态玻璃。 */
     @JvmStatic
-    fun attachDialog(root: View) {
-        val backdrop = ViewBackdrop(root)
+    fun attachDialog(root: ViewGroup) {
+        val activity = root.context as? Activity
+        val source = activity?.findViewById<FrameLayout>(android.R.id.content)?.getChildAt(0) ?: root
+        val backdrop = ViewBackdrop(source)
         startCapture(root, backdrop)
+
+        // 原版 DialogContent 玻璃卡片背景：尺寸跟随卡片，不参与测量（避免撑大弹窗）
+        val glassCv = ComposeView(root.context)
+        glassCv.clipChildren = false
+        glassCv.clipToPadding = false
+        registerOverlay(glassCv)
+        root.addView(glassCv, 0, FrameLayout.LayoutParams(0, 0))
+        root.addOnLayoutChangeListener { _, l, t, r, b, _, _, _, _ ->
+            val w = r - l
+            val h = b - t
+            if (w > 0 && h > 0) {
+                val lp = glassCv.layoutParams
+                if (lp.width != w || lp.height != h) {
+                    lp.width = w
+                    lp.height = h
+                    glassCv.layoutParams = lp
+                }
+            }
+        }
+        glassCv.setContent {
+            DialogGlass(backdrop)
+        }
+
         LiquidViews.wrapTree(root, backdrop)
+    }
+
+    /** 原版 DialogContent 的卡片配方：colorControls + blur + lens(24,48,depth) + Plain 高光。 */
+    @Composable
+    private fun DialogGlass(backdrop: ViewBackdrop) {
+        val isLightTheme = !isSystemInDarkTheme()
+        val containerColor =
+            if (isLightTheme) Color(0xFFFAFAFA).copy(0.6f)
+            else Color(0xFF121212).copy(0.4f)
+        androidx.compose.foundation.layout.Box(
+            Modifier
+                .fillMaxSize()
+                .drawBackdrop(
+                    backdrop = backdrop,
+                    shape = { com.kyant.shapes.RoundedRectangle(48.dp) },
+                    effects = {
+                        colorControls(
+                            brightness = if (isLightTheme) 0.2f else 0f,
+                            saturation = 1.5f
+                        )
+                        blur(if (isLightTheme) 16.dp.toPx() else 8.dp.toPx())
+                        lens(24.dp.toPx(), 48.dp.toPx(), depthEffect = true)
+                    },
+                    highlight = { com.kyant.backdrop.highlight.Highlight.Plain },
+                    onDrawSurface = { drawRect(containerColor) }
+                )
+        )
     }
 
     private fun startCapture(target: View, backdrop: ViewBackdrop) {

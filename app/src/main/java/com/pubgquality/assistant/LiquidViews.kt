@@ -92,6 +92,7 @@ object LiquidViews {
         val cv = ComposeView(context)
         cv.clipChildren = false
         cv.clipToPadding = false
+        RealGlassNav.registerOverlay(cv)
         frame.addView(cv, FrameLayout.LayoutParams(innerW, innerH, Gravity.CENTER))
         cv.setContent {
             LaunchedEffect(button) {
@@ -158,6 +159,7 @@ object LiquidViews {
         val cv = ComposeView(context)
         cv.clipChildren = false
         cv.clipToPadding = false
+        RealGlassNav.registerOverlay(cv)
         frame.addView(
             cv,
             FrameLayout.LayoutParams(
@@ -219,6 +221,7 @@ object LiquidViews {
         val cv = ComposeView(context)
         cv.clipChildren = false
         cv.clipToPadding = false
+        RealGlassNav.registerOverlay(cv)
         frame.addView(
             cv,
             FrameLayout.LayoutParams(
