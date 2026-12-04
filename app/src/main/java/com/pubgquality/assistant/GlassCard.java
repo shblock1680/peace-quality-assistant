@@ -44,8 +44,7 @@ public class GlassCard extends FrameLayout {
     public GlassCard(Context context, AttributeSet attrs) {
         super(context, attrs);
         setWillNotDraw(false);
-        night = (getResources().getConfiguration().uiMode
-            & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
+        night = ThemeUtil.isNight(getContext());
         corner = dp(20);
         refraction = ThemeUtil.refractionAll(context) && !GlassBackdrop.isSettings(context);
         GlassBackdrop.setShaderEnabled(refraction);
@@ -160,7 +159,7 @@ public class GlassCard extends FrameLayout {
             return;
         }
         // Catalog 卡片配方：vibrancy + lens(16dp, 32dp)，无染色、无模糊，Highlight.Default 收边
-        if (!GlassBackdrop.capturing && !GlassBackdrop.isSettings(getContext())) {
+        if (!night && !GlassBackdrop.capturing && !GlassBackdrop.isSettings(getContext())) {
             android.view.View root = GlassBackdrop.contentRootOf(this);
             GlassBackdrop backdrop = GlassBackdrop.of(root);
             shaderPaint.setShader(null);

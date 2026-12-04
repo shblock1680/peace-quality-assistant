@@ -44,8 +44,7 @@ public class GlassButton extends MaterialButton {
         super(context, attrs);
         material = !ThemeUtil.isGlassStyle(context);
         classic = ThemeUtil.isClassicStyle(context);
-        night = (getResources().getConfiguration().uiMode
-            & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
+        night = ThemeUtil.isNight(getContext());
         setBackground(null);
         setBackgroundTintList(null);
         setStateListAnimator(null);
@@ -176,7 +175,7 @@ public class GlassButton extends MaterialButton {
             return;
         }
         // Catalog LiquidButton：vibrancy + blur + lens(12dp, 24dp) + Highlight.Default
-        if (!GlassBackdrop.capturing && !GlassBackdrop.isSettings(getContext())) {
+        if (!night && !GlassBackdrop.capturing && !GlassBackdrop.isSettings(getContext())) {
             android.view.View root = GlassBackdrop.contentRootOf(this);
             GlassBackdrop backdrop = GlassBackdrop.of(root);
             android.graphics.Shader shader = null;

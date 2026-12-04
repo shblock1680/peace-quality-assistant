@@ -56,8 +56,7 @@ public class GlassBar extends LinearLayout {
         setOrientation(HORIZONTAL);
         setClipToPadding(false);
         setClipChildren(false);
-        night = (getResources().getConfiguration().uiMode
-            & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
+        night = ThemeUtil.isNight(getContext());
         primaryColor = resolveColor(androidx.appcompat.R.attr.colorPrimary, 0xFF5B9BFF);
         setPadding(dp(8), dp(6), dp(8), dp(6));
     }
@@ -318,7 +317,7 @@ public class GlassBar extends LinearLayout {
 
         GlassBackdrop backdrop = null;
         Shader glass = null;
-        if (!GlassBackdrop.capturing && !GlassBackdrop.isSettings(getContext())) {
+        if (!night && !GlassBackdrop.capturing && !GlassBackdrop.isSettings(getContext())) {
             View root = GlassBackdrop.contentRootOf(this);
             if (root != null) {
                 backdrop = GlassBackdrop.of(root);
