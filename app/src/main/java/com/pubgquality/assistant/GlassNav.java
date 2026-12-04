@@ -31,12 +31,6 @@ public final class GlassNav {
         if (content == null || content.findViewById(R.id.glassBar) != null) {
             return;
         }
-        View bar = activity.getLayoutInflater().inflate(R.layout.view_glass_bar, content, false);
-        FrameLayout.LayoutParams params = new FrameLayout.LayoutParams(
-            ViewGroup.LayoutParams.MATCH_PARENT, dp(activity, 66));
-        params.gravity = Gravity.BOTTOM;
-        params.setMargins(dp(activity, 16), 0, dp(activity, 16), dp(activity, 14));
-        content.addView(bar, params);
 
         // 底部留白加到滚动容器里，让根布局铺满窗口（壁纸/背景可以延伸到玻璃底栏下面）
         View scroll = findScroll(content);
@@ -46,39 +40,14 @@ public final class GlassNav {
         } else {
             for (int i = 0; i < content.getChildCount(); i++) {
                 View child = content.getChildAt(i);
-                if (child == bar) {
-                    continue;
-                }
                 child.setPadding(child.getPaddingLeft(), child.getPaddingTop(),
                     child.getPaddingRight(), child.getPaddingBottom() + dp(activity, 96));
                 break;
             }
         }
 
-        final GlassBar glassBar = (GlassBar) bar;
-        glassBar.setBackdropSource(content.getChildAt(0));
-        glassBar.setFromIndex(pendingFromTab);
-        pendingFromTab = -1;
-        glassBar.setSelectedIndex(selected);
-        lastTab = selected;
-        for (int i = 0; i < glassBar.getChildCount(); i++) {
-            final int index = i;
-            glassBar.getChildAt(i).setOnClickListener(v -> {
-                glassBar.jelly(index);
-                pendingFromTab = selected;
-                lastTab = selected;
-                open(activity, index, index > selected, index != selected);
-            });
-        }
-        glassBar.setOnSwipeListener(direction -> {
-            int target = selected + (direction < 0 ? 1 : -1);
-            if (target < 0 || target > TAB_PROXY) {
-                return;
-            }
-            pendingFromTab = selected;
-            lastTab = selected;
-            open(activity, target, direction < 0, true);
-        });
+        // 底栏改用 Backdrop Catalog 原版 LiquidBottomTabs（原库渲染）
+        RealGlassNav.attachBar(activity, content, selected);
     }
 
     private static View findScroll(View root) {
@@ -136,7 +105,7 @@ public final class GlassNav {
         open(activity, index, true, true);
     }
 
-    private static void open(Activity activity, int index, boolean forward, boolean withOffset) {
+    public static void open(Activity activity, int index, boolean forward, boolean withOffset) {
         switch (index) {
             case TAB_BROWSER:
                 go(activity, BrowserActivity.class, forward, withOffset);

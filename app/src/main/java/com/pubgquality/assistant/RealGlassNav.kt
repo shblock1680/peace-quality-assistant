@@ -1,0 +1,190 @@
+package com.pubgquality.assistant
+
+import android.app.Activity
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.view.Choreographer
+import android.view.Gravity
+import android.view.View
+import android.view.ViewGroup
+import android.widget.FrameLayout
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.paint
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.GraphicsLayerScope
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.withTransform
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.positionInWindow
+import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.kyant.backdrop.Backdrop
+import com.kyant.backdrop.catalog.components.LiquidBottomTab
+import com.kyant.backdrop.catalog.components.LiquidBottomTabs
+
+/**
+ * 把 Backdrop Catalog 原版的 LiquidBottomTabs 挂到 Activity 上。
+ * 玻璃效果 100% 由原库渲染，这里只负责把现有 View 界面的实时画面喂给它。
+ */
+object RealGlassNav {
+
+    /** 把现有 View 内容作为原库 Backdrop：玻璃直接采样真实界面，逐帧更新。 */
+    class ViewBackdrop(private val source: View) : Backdrop {
+
+        private val frame = mutableIntStateOf(0)
+        private var bitmap: Bitmap? = null
+        private var image: ImageBitmap? = null
+        private val loc = IntArray(2)
+        private var sx = 0
+        private var sy = 0
+
+        override val isCoordinatesDependent: Boolean = true
+
+        fun capture() {
+            val w = source.width
+            val h = source.height
+            if (w <= 0 || h <= 0) return
+            var bmp = bitmap
+            if (bmp == null || bmp.width != w || bmp.height != h) {
+                bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+                bitmap = bmp
+                image = bmp.asImageBitmap()
+            }
+            val canvas = Canvas(bmp)
+            canvas.drawColor(
+                if (ThemeUtil.isNight(source.context)) android.graphics.Color.BLACK
+                else android.graphics.Color.WHITE
+            )
+            source.getLocationInWindow(loc)
+            sx = loc[0]
+            sy = loc[1]
+            GlassBackdrop.capturing = true
+            try {
+                source.draw(canvas)
+            } finally {
+                GlassBackdrop.capturing = false
+            }
+            frame.intValue++
+        }
+
+        override fun DrawScope.drawBackdrop(
+            density: Density,
+            coordinates: LayoutCoordinates?,
+            layerBlock: (GraphicsLayerScope.() -> Unit)?
+        ) {
+            frame.intValue // 订阅帧更新，画面变化时重绘玻璃
+            val img = image ?: return
+            val coords = coordinates ?: return
+            val pos = coords.positionInWindow()
+            withTransform({ translate(sx - pos.x, sy - pos.y) }) {
+                drawImage(img)
+            }
+        }
+    }
+
+    @JvmStatic
+    fun attachBar(activity: Activity, content: FrameLayout, selected: Int) {
+        val source = content.getChildAt(0) ?: return
+        val backdrop = ViewBackdrop(source)
+
+        val cv = ComposeView(activity)
+        cv.id = R.id.glassBar
+        cv.clipChildren = false
+        cv.clipToPadding = false
+
+        val choreo = Choreographer.getInstance()
+        var last = 0L
+        val callback = object : Choreographer.FrameCallback {
+            override fun doFrame(frameTimeNanos: Long) {
+                if (!cv.isAttachedToWindow) return
+                if (frameTimeNanos - last >= 33_000_000L) {
+                    last = frameTimeNanos
+                    backdrop.capture()
+                }
+                choreo.postFrameCallback(this)
+            }
+        }
+        cv.addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
+            override fun onViewAttachedToWindow(v: View) {
+                choreo.postFrameCallback(callback)
+            }
+
+            override fun onViewDetachedFromWindow(v: View) {
+                choreo.removeFrameCallback(callback)
+            }
+        })
+
+        val params = FrameLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, dp(activity, 64)
+        )
+        params.gravity = Gravity.BOTTOM
+        params.setMargins(dp(activity, 16), 0, dp(activity, 16), dp(activity, 14))
+        content.addView(cv, params)
+
+        cv.setContent {
+            GlassBarContent(activity, backdrop, selected)
+        }
+    }
+
+    @Composable
+    private fun GlassBarContent(activity: Activity, backdrop: ViewBackdrop, selected: Int) {
+        var selectedTab by remember { mutableIntStateOf(selected) }
+        val contentColor = if (!isSystemInDarkTheme()) Color.Black else Color.White
+        val labels = listOf("首页", "浏览器", "AI", "设置", "代理")
+        val icons = listOf(
+            R.drawable.ic_tab_home,
+            R.drawable.ic_tab_browser,
+            R.drawable.ic_tab_ai,
+            R.drawable.ic_tab_settings,
+            R.drawable.ic_tab_proxy
+        )
+
+        LiquidBottomTabs(
+            selectedTabIndex = { selectedTab },
+            onTabSelected = { index ->
+                if (index != selected) {
+                    GlassNav.open(activity, index, index > selected, true)
+                }
+            },
+            backdrop = backdrop,
+            tabsCount = 5
+        ) {
+            repeat(5) { index ->
+                LiquidBottomTab({ selectedTab = index }) {
+                    Box(
+                        Modifier
+                            .size(22.dp)
+                            .paint(
+                                painterResource(icons[index]),
+                                colorFilter = ColorFilter.tint(contentColor)
+                            )
+                    )
+                    BasicText(
+                        labels[index],
+                        style = TextStyle(contentColor, 10.sp)
+                    )
+                }
+            }
+        }
+    }
+
+    private fun dp(activity: Activity, value: Int): Int {
+        return Math.round(value * activity.resources.displayMetrics.density)
+    }
+}
