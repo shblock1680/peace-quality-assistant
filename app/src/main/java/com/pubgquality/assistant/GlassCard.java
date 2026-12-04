@@ -139,34 +139,41 @@ public class GlassCard extends FrameLayout {
         return fallback;
     }
 
+    /** Catalog Highlight.Default：方向性描边（顶部亮、底部暗）。 */
+    private void drawGlassEdge(Canvas canvas) {
+        rim.setShader(new LinearGradient(0, rect.top, 0, rect.bottom,
+            new int[]{night ? 0x59FFFFFF : 0xB3FFFFFF,
+                night ? 0x26FFFFFF : 0x59FFFFFF,
+                night ? 0x10FFFFFF : 0x26FFFFFF},
+            new float[]{0f, 0.4f, 1f}, Shader.TileMode.CLAMP));
+        canvas.drawRoundRect(rect, corner, corner, rim);
+        rim.setShader(null);
+        canvas.drawRoundRect(rect, corner, corner, border);
+    }
+
     @Override
     protected void onDraw(Canvas canvas) {
-        if (refraction && GlassBackdrop.available() && !GlassBackdrop.capturing) {
-            android.view.View root = GlassBackdrop.contentRootOf(this);
-            GlassBackdrop backdrop = GlassBackdrop.of(root);
-            shaderPaint.setShader(null);
-            if (backdrop.ensure(root)) {
-                shaderPaint.setShader(backdrop.shaderFor(this, corner));
-            }
-            if (shaderPaint.getShader() != null) {
-                canvas.drawRoundRect(rect, corner, corner, shaderPaint);
-                // 玻璃模式用白色 base，Material 模式用 surface，避免出现"内深外浅"
-                int savedAlpha = material ? 0x8C : 0x80;
-                Paint scrim = material ? materialPaint : base;
-                int baseColor = scrim.getColor();
-                scrim.setColor((baseColor & 0x00FFFFFF) | (savedAlpha << 24));
-                canvas.drawRoundRect(rect, corner, corner, scrim);
-                scrim.setColor(baseColor);
-                canvas.drawRoundRect(rect, corner, corner, rim);
-                super.onDraw(canvas);
-                return;
-            }
-        }
         if (material) {
             canvas.drawRoundRect(rect, corner, corner, materialPaint);
             canvas.drawRoundRect(rect, corner, corner, materialStroke);
             super.onDraw(canvas);
             return;
+        }
+        // Catalog 配方：真模糊玻璃底 + lens(16dp, 32dp) 透镜 + 薄染色，不再盖大白底
+        if (!GlassBackdrop.capturing && !GlassBackdrop.isSettings(getContext())) {
+            android.view.View root = GlassBackdrop.contentRootOf(this);
+            GlassBackdrop backdrop = GlassBackdrop.of(root);
+            shaderPaint.setShader(null);
+            if (backdrop.ensure(root)) {
+                int tint = night ? 0x40121212 : 0x2EFAFAFA;
+                shaderPaint.setShader(backdrop.shaderFor(this, corner, 16f, 32f, tint));
+            }
+            if (shaderPaint.getShader() != null) {
+                canvas.drawRoundRect(rect, corner, corner, shaderPaint);
+                drawGlassEdge(canvas);
+                super.onDraw(canvas);
+                return;
+            }
         }
         if (cache != null && !cache.isRecycled()) {
             canvas.drawBitmap(cache, 0, 0, null);

@@ -2,21 +2,16 @@ package com.pubgquality.assistant;
 
 import android.content.Context;
 import android.content.res.Configuration;
-import android.graphics.Bitmap;
-import android.graphics.BitmapShader;
 import android.graphics.Canvas;
 import android.graphics.LinearGradient;
-import android.graphics.Matrix;
 import android.graphics.Paint;
 import android.graphics.Path;
 import android.graphics.RadialGradient;
 import android.graphics.RectF;
 import android.graphics.Shader;
-import android.os.Build;
 import android.util.AttributeSet;
 import android.util.TypedValue;
 import android.view.View;
-import android.view.ViewTreeObserver;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
@@ -24,15 +19,13 @@ import android.widget.TextView;
 /**
  * 苹果液态玻璃（Liquid Glass）底栏。
  *
- * <p>视觉目标对齐 iOS 26：胶囊外形；玻璃本体高透明，背景透过时被透镜轻微放大弯折；
- * 边缘有方向性光源——受光面（顶部）一条明亮高光带 + 细亮线，背光面（底部）轻微压暗；
- * 下方一枚大而软的漂浮投影。</p>
+ * <p>视觉与配方对齐 Kyant0/AndroidLiquidGlass 的 Catalog「LiquidBottomTabs」：
+ * 胶囊外形；真实模糊玻璃底（{@link GlassBackdrop} 缩采样壁纸/背景，非 AGSL 设备也有）；
+ * 开启折射后叠加 lens(24dp, 24dp) 透镜与色散；表面 40% 容器染色
+ * （浅色 #FAFAFA / 深色 #121212）；方向性边缘光（顶部高光带 + 细亮线、底部背光）；
+ * 选中 thumb 为 10% 黑/白胶囊；下方一枚大而软的漂浮投影。</p>
  *
- * <p>实现分三档：Android 13+ 且开启折射特效时，用
- * {@link LiquidGlassShaders#LIQUID_GLASS}（SDF 折射 + 色散 + 边缘光一体的 AGSL）；
- * 其余情况复用 1/8 缩采样的背景截图做真模糊玻璃底，再叠染色、高光与边缘光；
- * 背景图尚未就绪时退化为多层渐变白玻璃。折射算法参考 shuding/liquid-glass（MIT）
- * 与 Kyant0/AndroidLiquidGlass（Apache 2.0）的 SDF 位移思路。</p>
+ * <p>折射算法参考 shuding/liquid-glass（MIT）与 Kyant0/AndroidLiquidGlass（Apache 2.0）。</p>
  */
 public class GlassBar extends LinearLayout {
 
@@ -40,7 +33,6 @@ public class GlassBar extends LinearLayout {
     private final Paint glowPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint rimPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint sheenPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final Paint borderPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint highlightPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint shadowPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint pillPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -49,12 +41,6 @@ public class GlassBar extends LinearLayout {
     private final Paint specularPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint circlePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint edgePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final Paint dispersionPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final Paint backdropPaint = new Paint(Paint.FILTER_BITMAP_FLAG | Paint.ANTI_ALIAS_FLAG);
-    private final Paint tintPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private static final int BACKDROP_ALPHA = 0xFF;
-    private final Paint highlightShaderPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private Object highlightShader;
     private final RectF rect = new RectF();
     private final Path clipPath = new Path();
 
@@ -70,16 +56,6 @@ public class GlassBar extends LinearLayout {
     private boolean intercepting;
     private final int touchSlop = android.view.ViewConfiguration.get(getContext()).getScaledTouchSlop();
 
-    private View backdropSource;
-    private Bitmap backdrop;
-    private Object runtimeShader;
-    private BitmapShader bitmapShader;
-    private final int[] location = new int[2];
-    private final Runnable captureTask = this::captureBackdrop;
-    private long lastCaptureAt;
-    private android.graphics.Bitmap glassCache;
-    private boolean glassDirty = true;
-
     public GlassBar(Context context) {
         this(context, null);
     }
@@ -94,15 +70,6 @@ public class GlassBar extends LinearLayout {
             & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
         primaryColor = resolveColor(androidx.appcompat.R.attr.colorPrimary, 0xFF5B9BFF);
         setPadding(dp(8), dp(6), dp(8), dp(6));
-        android.graphics.ColorMatrix cm = new android.graphics.ColorMatrix();
-        cm.setSaturation(1.75f);
-        android.graphics.ColorMatrix bright = new android.graphics.ColorMatrix(new float[]{
-            1.10f, 0, 0, 0, 10,
-            0, 1.10f, 0, 0, 10,
-            0, 0, 1.10f, 0, 10,
-            0, 0, 0, 1, 0});
-        cm.postConcat(bright);
-        backdropPaint.setColorFilter(new android.graphics.ColorMatrixColorFilter(cm));
     }
 
     private int resolveColor(int attr, int fallback) {
@@ -120,131 +87,18 @@ public class GlassBar extends LinearLayout {
         return Math.round(value * getResources().getDisplayMetrics().density);
     }
 
-    /** 设置底栏背后内容的来源（用于抓取折射背景）。 */
+    /**
+     * 旧接口保留（GlassNav 会调）：玻璃底现在统一走 {@link GlassBackdrop} 共享抓帧，
+     * 底栏不再自己截图，这里只需触发一次重绘。
+     */
     public void setBackdropSource(View source) {
-        backdropSource = source;
-        if (source != null) {
-            source.getViewTreeObserver().addOnScrollChangedListener(
-                () -> scheduleCapture());
-            source.post(this::scheduleCapture);
-            source.postDelayed(this::scheduleCapture, 400);
-            source.postDelayed(this::scheduleCapture, 1200);
-            source.postDelayed(this::scheduleCapture, 700);
-        }
+        postInvalidate();
     }
 
     /** 苹果液态玻璃为胶囊形：圆角取玻璃高度的一半。 */
     private float cornerRadius() {
         float h = rect.height() > 0 ? rect.height() : dp(64);
         return h / 2f;
-    }
-
-    private void scheduleCapture() {
-        // 非 AGSL 路径也要用这张缩采样背景图做模糊玻璃底，所以不再按 glassFx 开关拦截
-        removeCallbacks(captureTask);
-        postDelayed(captureTask, 200);
-    }
-
-    private void captureBackdrop() {
-        long now = System.currentTimeMillis();
-        if (now - lastCaptureAt < 300) {
-            return;
-        }
-        lastCaptureAt = now;
-        View source = backdropSource;
-        if (source == null || getWidth() <= 0 || getHeight() <= 0) {
-            return;
-        }
-        final int scale = 8;
-        final int bw = Math.max(8, getWidth() / scale);
-        final int bh = Math.max(8, getHeight() / scale);
-        try {
-            if (backdrop == null || backdrop.getWidth() != bw || backdrop.getHeight() != bh) {
-                backdrop = Bitmap.createBitmap(bw, bh, Bitmap.Config.ARGB_8888);
-            }
-            Canvas canvas = new Canvas(backdrop);
-            canvas.drawColor(0xFF000000);
-            canvas.scale(1f / scale, 1f / scale);
-            getLocationInWindow(location);
-            canvas.translate(-location[0], -location[1]);
-            source.draw(canvas);
-            buildBitmapShader();
-            buildGlassShader();
-            glassDirty = true;
-            invalidate();
-        } catch (Throwable ignored) {
-        }
-    }
-
-    /** 把缩采样背景图包成着色器：AGSL 折射和非 AGSL 模糊玻璃底共用。 */
-    private void buildBitmapShader() {
-        // 临时：缩采样背景会让底栏在浅色页面下发黑，先统一走分层白玻璃
-        if (true) {
-            bitmapShader = null;
-            return;
-        }
-        if (backdrop == null || getWidth() <= 0 || getHeight() <= 0) {
-            return;
-        }
-        bitmapShader = new BitmapShader(backdrop, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP);
-        Matrix matrix = new Matrix();
-        matrix.setScale((float) getWidth() / backdrop.getWidth(),
-            (float) getHeight() / backdrop.getHeight());
-        bitmapShader.setLocalMatrix(matrix);
-    }
-
-    private void buildGlassShader() {
-        // 临时：AGSL 折射在当前实现下会把底栏压暗，先统一走模糊玻璃底
-        if (true) {
-            glassPaint.setShader(null);
-            highlightShaderPaint.setShader(null);
-            return;
-        }
-        if (!ThemeUtil.glassFx(getContext())) {
-            glassPaint.setShader(null);
-            highlightShaderPaint.setShader(null);
-            return;
-        }
-        if (backdrop == null || Build.VERSION.SDK_INT < 33 || getWidth() == 0) {
-            return;
-        }
-        try {
-            if (runtimeShader == null) {
-                runtimeShader = Class.forName("android.graphics.RuntimeShader")
-                    .getConstructor(String.class)
-                    .newInstance(LiquidGlassShaders.LIQUID_GLASS);
-            }
-            buildBitmapShader();
-
-            float radius = cornerRadius();
-            Class<?> shaderClass = runtimeShader.getClass();
-            shaderClass.getMethod("setInputShader", String.class, Shader.class)
-                .invoke(runtimeShader, "content", bitmapShader);
-            shaderClass.getMethod("setFloatUniform", String.class, Float.TYPE, Float.TYPE)
-                .invoke(runtimeShader, "size", (float) getWidth(), (float) getHeight());
-            shaderClass.getMethod("setFloatUniform", String.class, Float.TYPE, Float.TYPE)
-                .invoke(runtimeShader, "offset", 0f, 0f);
-            shaderClass.getMethod("setFloatUniform", String.class, Float.TYPE, Float.TYPE, Float.TYPE, Float.TYPE)
-                .invoke(runtimeShader, "cornerRadii", radius, radius, radius, radius);
-            shaderClass.getMethod("setFloatUniform", String.class, Float.TYPE)
-                .invoke(runtimeShader, "refractionHeight", dp(26));
-            shaderClass.getMethod("setFloatUniform", String.class, Float.TYPE)
-                .invoke(runtimeShader, "refractionAmount", dp(14));
-            shaderClass.getMethod("setFloatUniform", String.class, Float.TYPE)
-                .invoke(runtimeShader, "depthEffect", 0.3f);
-            shaderClass.getMethod("setFloatUniform", String.class, Float.TYPE)
-                .invoke(runtimeShader, "chromaticAberration", 1.4f);
-            shaderClass.getMethod("setFloatUniform", String.class, Float.TYPE)
-                .invoke(runtimeShader, "edgeLight", night ? 0.85f : 1.0f);
-            shaderClass.getMethod("setFloatUniform", String.class, Float.TYPE, Float.TYPE)
-                .invoke(runtimeShader, "lightDir", 0.28f, -1.0f);
-            glassPaint.setShader((Shader) runtimeShader);
-            buildHighlightShader();
-        } catch (Throwable t) {
-            android.util.Log.e("DSH", "AGSL fail: " + t);
-            runtimeShader = null;
-            glassPaint.setShader(null);
-        }
     }
 
     public interface OnSwipeListener {
@@ -360,6 +214,7 @@ public class GlassBar extends LinearLayout {
             }
         }
     }
+
     /** 点击时的果冻缩放。 */
     public void jelly(int index) {
         View item = getChildAt(index);
@@ -421,8 +276,6 @@ public class GlassBar extends LinearLayout {
         float inset = dp(1.2f);
         rect.set(inset, inset, w - inset, h - inset);
         buildShaders();
-        glassDirty = true;
-        scheduleCapture();
     }
 
     private void buildShaders() {
@@ -458,12 +311,12 @@ public class GlassBar extends LinearLayout {
         edgePaint.setStrokeWidth(dp(1));
         edgePaint.setColor(night ? 0x22FFFFFF : 0x12FFFFFF);
 
+        // Catalog 选中 thumb：浅色主题 10% 黑 / 深色主题 10% 白，比主题色胶囊更像 iOS
         pillPaint.setShader(null);
-        pillPaint.setColor(withAlpha(primaryColor, night ? 56 : 44));
+        pillPaint.setColor(night ? 0x1AFFFFFF : 0x1A000000);
 
         clipPath.reset();
         clipPath.addRoundRect(rect, radius, radius, Path.Direction.CW);
-        glassDirty = true;
     }
 
     /** 按纯 CSS 液态玻璃的构成叠加：内阴影、45° 高光、双层描边、内圈细线。 */
@@ -480,12 +333,12 @@ public class GlassBar extends LinearLayout {
         canvas.drawRoundRect(inset, radius - dp(4), radius - dp(4), innerShadowPaint);
 
         if (withSpecular) {
-        specularPaint.setShader(new LinearGradient(
-            rect.left, rect.bottom, rect.right, rect.top,
-            new int[]{0x22FFFFFF, 0x00FFFFFF, 0x00FFFFFF, 0x22FFFFFF},
-            new float[]{0f, 0.10f, 0.90f, 1f},
-            Shader.TileMode.CLAMP));
-        canvas.drawRoundRect(rect, radius, radius, specularPaint);
+            specularPaint.setShader(new LinearGradient(
+                rect.left, rect.bottom, rect.right, rect.top,
+                new int[]{0x22FFFFFF, 0x00FFFFFF, 0x00FFFFFF, 0x22FFFFFF},
+                new float[]{0f, 0.10f, 0.90f, 1f},
+                Shader.TileMode.CLAMP));
+            canvas.drawRoundRect(rect, radius, radius, specularPaint);
         }
 
         circlePaint.setStyle(Paint.Style.STROKE);
@@ -522,71 +375,23 @@ public class GlassBar extends LinearLayout {
         innerShadowPaint.setShader(null);
     }
 
-    /** 用库里的角度高光着色器，替代单纯的 45° 渐变条。 */
-    private void buildHighlightShader() {
-        if (Build.VERSION.SDK_INT < 33) {
-            return;
+    /** 取共享玻璃底：壁纸/背景的缩采样模糊图；开启折射时为 AGSL 透镜着色器。 */
+    private Shader resolveGlassShader(float radius) {
+        if (GlassBackdrop.capturing || GlassBackdrop.isSettings(getContext())) {
+            return null;
         }
-        try {
-            if (highlightShader == null) {
-                highlightShader = Class.forName("android.graphics.RuntimeShader")
-                    .getConstructor(String.class)
-                    .newInstance(LiquidGlassShaders.HIGHLIGHT);
-            }
-            float radius = cornerRadius();
-            Class<?> shaderClass = highlightShader.getClass();
-            shaderClass.getMethod("setFloatUniform", String.class, Float.TYPE, Float.TYPE)
-                .invoke(highlightShader, "size", (float) getWidth(), (float) getHeight());
-            shaderClass.getMethod("setFloatUniform", String.class,
-                    Float.TYPE, Float.TYPE, Float.TYPE, Float.TYPE)
-                .invoke(highlightShader, "cornerRadii", radius, radius, radius, radius);
-            shaderClass.getMethod("setColorUniform", String.class, Integer.TYPE)
-                .invoke(highlightShader, "color", night ? 0x33FFFFFF : 0x59FFFFFF);
-            shaderClass.getMethod("setFloatUniform", String.class, Float.TYPE)
-                .invoke(highlightShader, "angle", -0.85f);
-            shaderClass.getMethod("setFloatUniform", String.class, Float.TYPE)
-                .invoke(highlightShader, "falloff", 2.2f);
-            highlightShaderPaint.setShader((Shader) highlightShader);
-        } catch (Throwable t) {
-            highlightShader = null;
-            highlightShaderPaint.setShader(null);
+        View root = GlassBackdrop.contentRootOf(this);
+        if (root == null) {
+            return null;
         }
-    }
-    private int withAlpha(int color, int alpha) {
-        return (color & 0x00FFFFFF) | (alpha << 24);
-    }
-
-    /** 把玻璃层（折射/高光/描边）预渲染到位图，滑动时只贴图。 */
-    /** 与 GlassCard 完全一致：柔光 + 半透明白底 + 45° 高光 + 内阴影 + 白色细边 + 外描边。 */
-    private void renderGlassCache() {
-        int w = getWidth();
-        int h = getHeight();
-        if (w <= 0 || h <= 0) {
-            return;
+        GlassBackdrop backdrop = GlassBackdrop.of(root);
+        if (!backdrop.ensure(root)) {
+            return null;
         }
-        if (glassCache == null || glassCache.getWidth() != w || glassCache.getHeight() != h) {
-            if (glassCache != null) {
-                glassCache.recycle();
-            }
-            glassCache = android.graphics.Bitmap.createBitmap(w, h, android.graphics.Bitmap.Config.ARGB_8888);
-        }
-        Canvas canvas = new Canvas(glassCache);
-        float radius = cornerRadius();
-        canvas.drawRoundRect(rect, radius, radius, glowPaint);
-        canvas.drawRoundRect(rect, radius, radius, bodyPaint);
-        canvas.drawRoundRect(rect, radius, radius, sheenPaint);
-        RectF inset = new RectF(rect);
-        inset.inset(dp(1), dp(1));
-        innerShadowPaint.setStrokeWidth(dp(2));
-        innerShadowPaint.setColor(night ? 0x22000000 : 0x14000000);
-        canvas.drawRoundRect(inset, radius - dp(1), radius - dp(1), innerShadowPaint);
-        inset.inset(dp(3), dp(3));
-        innerShadowPaint.setStrokeWidth(dp(6));
-        innerShadowPaint.setColor(night ? 0x1A000000 : 0x0F000000);
-        canvas.drawRoundRect(inset, radius - dp(4), radius - dp(4), innerShadowPaint);
-        canvas.drawRoundRect(rect, radius, radius, rimPaint);
-        canvas.drawRoundRect(rect, radius, radius, edgePaint);
-        glassDirty = false;
+        // Catalog LiquidBottomTabs 配方：lens(24dp, 24dp) + containerColor 40%
+        int tint = night ? 0x66121212 : 0x66FAFAFA;
+        return backdrop.shaderFor(this, radius, 24f, 24f, tint,
+            ThemeUtil.glassFx(getContext()));
     }
 
     @Override
@@ -602,34 +407,15 @@ public class GlassBar extends LinearLayout {
 
         canvas.save();
         canvas.clipPath(clipPath);
-        if (glassPaint.getShader() != null && bitmapShader != null) {
-            // AGSL 液态玻璃：折射 + 色散 + 边缘光在着色器内一次完成
-            // 先铺白色玻璃底，再叠半透明折射，避免背面数据偏暗时整条变黑
-            canvas.drawRoundRect(rect, radius, radius, bodyPaint);
-            glassPaint.setAlpha(0x8C);
+        Shader glass = resolveGlassShader(radius);
+        if (glass != null) {
+            // 共享玻璃底（模糊壁纸/背景，开折射时为透镜）
+            glassPaint.setShader(glass);
             canvas.drawRoundRect(rect, radius, radius, glassPaint);
-            glassPaint.setAlpha(255);
-            tintPaint.setColor(night ? 0x30000000 : 0x33FFFFFF);
-            canvas.drawRoundRect(rect, radius, radius, tintPaint);
             canvas.drawRoundRect(rect, radius, radius, sheenPaint);
-            drawCssGlass(canvas, radius, false);
-            if (highlightShaderPaint.getShader() != null) {
-                canvas.drawRoundRect(rect, radius, radius, highlightShaderPaint);
-            }
-        } else if (bitmapShader != null) {
-            // 真模糊玻璃底：缩采样背景图 + 极轻染色，透出背后的内容
-            canvas.drawRoundRect(rect, radius, radius, bodyPaint);
-            backdropPaint.setShader(bitmapShader);
-            backdropPaint.setAlpha(0x8C);
-            canvas.drawRoundRect(rect, radius, radius, backdropPaint);
-            backdropPaint.setAlpha(255);
-            backdropPaint.setShader(null);
-            tintPaint.setColor(night ? 0x33000000 : 0x14FFFFFF);
-            canvas.drawRoundRect(rect, radius, radius, tintPaint);
-            canvas.drawRoundRect(rect, radius, radius, sheenPaint);
-            drawCssGlass(canvas, radius, false);
         } else {
-            // 背景图尚未就绪：多层渐变白玻璃
+            // 玻璃底尚未就绪：多层渐变白玻璃
+            glassPaint.setShader(null);
             canvas.drawRoundRect(rect, radius, radius, glowPaint);
             canvas.drawRoundRect(rect, radius, radius, bodyPaint);
             canvas.drawRoundRect(rect, radius, radius, sheenPaint);

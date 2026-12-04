@@ -15,7 +15,8 @@ import android.view.MotionEvent;
 import com.google.android.material.button.MaterialButton;
 
 /**
- * 液态玻璃按钮：自绘玻璃底 + 45° 高光 + 内阴影 + 细边，按下有果冻回弹。
+ * 液态玻璃按钮：对齐 Kyant Catalog 的 LiquidButton——胶囊形、真模糊玻璃底、
+ * lens(12dp, 24dp) 透镜（AGSL 可用时）、方向性边缘光，按下有果冻回弹。
  * 继承 MaterialButton 以便现有代码 / 布局属性不用改。
  */
 public class GlassButton extends MaterialButton {
@@ -25,14 +26,12 @@ public class GlassButton extends MaterialButton {
     private final Paint rim = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint inner = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint edge = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint glassPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final RectF rect = new RectF();
     private boolean night;
     private boolean material;
     private boolean classic;
     private final Paint materialPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final Paint dispCyan = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final Paint dispMagenta = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private boolean refraction;
     private ObjectAnimator animator;
     private android.graphics.Bitmap cache;
     private int enabledTextColor;
@@ -52,13 +51,6 @@ public class GlassButton extends MaterialButton {
         setStateListAnimator(null);
         setAllCaps(false);
         build();
-        refraction = ThemeUtil.refractionAll(context) && !GlassBackdrop.isSettings(context);
-        dispCyan.setStyle(Paint.Style.STROKE);
-        dispCyan.setStrokeWidth(dp(1.4f));
-        dispCyan.setColor(0x4000C8FF);
-        dispMagenta.setStyle(Paint.Style.STROKE);
-        dispMagenta.setStrokeWidth(dp(1.4f));
-        dispMagenta.setColor(0x40FF4FD8);
         if (material) {
             materialPaint.setColor(accentColor());
             enabledTextColor = 0xFFFFFFFF;
@@ -102,7 +94,7 @@ public class GlassButton extends MaterialButton {
     }
 
     private void build() {
-        base.setColor(night ? 0x26FFFFFF : 0xE6FFFFFF);
+        base.setColor(night ? 0x26FFFFFF : 0xA6FFFFFF);
         rim.setStyle(Paint.Style.STROKE);
         rim.setStrokeWidth(dp(1));
         rim.setColor(night ? 0x33FFFFFF : 0xCCFFFFFF);
@@ -171,17 +163,34 @@ public class GlassButton extends MaterialButton {
             super.onDraw(canvas);
             return;
         }
+        // Catalog LiquidButton：真模糊玻璃底 + lens(12dp, 24dp) + 方向性边缘光
+        if (!GlassBackdrop.capturing && !GlassBackdrop.isSettings(getContext())) {
+            android.view.View root = GlassBackdrop.contentRootOf(this);
+            GlassBackdrop backdrop = GlassBackdrop.of(root);
+            android.graphics.Shader shader = null;
+            if (backdrop.ensure(root)) {
+                shader = backdrop.shaderFor(this, corner, 12f, 24f,
+                    night ? 0x33121212 : 0x21FAFAFA);
+            }
+            if (shader != null) {
+                glassPaint.setShader(shader);
+                canvas.drawRoundRect(rect, corner, corner, glassPaint);
+                // Highlight.Default：上亮下暗的轮廓描边
+                rim.setShader(new LinearGradient(0, rect.top, 0, rect.bottom,
+                    new int[]{night ? 0x66FFFFFF : 0xCCFFFFFF,
+                        night ? 0x2EFFFFFF : 0x59FFFFFF,
+                        night ? 0x14FFFFFF : 0x26FFFFFF},
+                    new float[]{0f, 0.4f, 1f}, Shader.TileMode.CLAMP));
+                canvas.drawRoundRect(rect, corner, corner, rim);
+                rim.setShader(null);
+                super.onDraw(canvas);
+                return;
+            }
+        }
         if (cache != null && !cache.isRecycled()) {
             canvas.drawBitmap(cache, 0, 0, null);
         } else {
             renderCache(getWidth(), getHeight());
-        }
-        if (refraction) {
-            float rr = Math.min(getHeight(), getWidth()) / 2f;
-            android.graphics.RectF c = new android.graphics.RectF(rect); c.offset(-dp(1), 0);
-            canvas.drawRoundRect(c, rr, rr, dispCyan);
-            android.graphics.RectF m = new android.graphics.RectF(rect); m.offset(dp(1), 0);
-            canvas.drawRoundRect(m, rr, rr, dispMagenta);
         }
         super.onDraw(canvas);
     }

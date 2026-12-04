@@ -17,7 +17,7 @@ import java.util.WeakHashMap;
  */
 public final class GlassBackdrop {
 
-    private static final int SCALE = 4;
+    private static final int SCALE = 6; // 1/6 缩采样 ≈ 高斯模糊，越缩越糊
     private static final long MIN_INTERVAL_NS = 80_000_000L; // 80ms
 
     private static final WeakHashMap<View, GlassBackdrop> CACHE = new WeakHashMap<>();
@@ -71,9 +71,9 @@ public final class GlassBackdrop {
         return Build.VERSION.SDK_INT >= 33;
     }
 
-    /** 抓一帧（节流），返回是否可用。 */
+    /** 抓一帧（节流），返回是否可用。抓帧本身不依赖 AGSL，模糊玻璃底全版本可用。 */
     public boolean ensure(View contentRoot) {
-        if (!available() || !shaderEnabled) {
+        if (contentRoot == null) {
             return false;
         }
         long now = System.nanoTime();
@@ -128,8 +128,28 @@ public final class GlassBackdrop {
         }
     }
 
-    /** 给某个 View 生成采样它所在区域的折射着色器；失败返回 null。 */
+    /** 卡片默认配方（对齐 Catalog：lens(16dp, 32dp)，无表面染色）。 */
     public Shader shaderFor(View view, float cornerRadius) {
+        return shaderFor(view, cornerRadius, 16f, 32f, 0);
+    }
+
+    /**
+     * 给某个 View 生成采样它所在区域的液态玻璃着色器。
+     *
+     * <p>API 33+ 且开启「全组件折射」时用 {@link LiquidGlassShaders#LIQUID_GLASS}
+     * 透镜着色器（lens 参数单位 dp，配方对齐 Kyant Catalog）；其余情况退化为
+     * 缩采样 BitmapShader——仍然是真的模糊玻璃底，只是没有透镜弯折。失败返回 null。</p>
+     */
+    public Shader shaderFor(View view, float cornerRadius,
+            float lensHeightDp, float lensAmountDp, int surfaceTint) {
+        return shaderFor(view, cornerRadius, lensHeightDp, lensAmountDp, surfaceTint, false);
+    }
+
+    /**
+     * @param forceLens 无视「全组件折射」开关强制使用 AGSL 透镜（底栏走自己的 glassFx 开关）
+     */
+    public Shader shaderFor(View view, float cornerRadius,
+            float lensHeightDp, float lensAmountDp, int surfaceTint, boolean forceLens) {
         if (bitmap == null || bitmap.isRecycled() || view.getWidth() <= 0 || view.getHeight() <= 0) {
             return null;
         }
@@ -146,9 +166,17 @@ public final class GlassBackdrop {
             matrix.postTranslate(-dx, -dy);
             contentShader.setLocalMatrix(matrix);
 
+            if (!available() || (!shaderEnabled && !forceLens)) {
+                return contentShader; // 无 AGSL：真模糊玻璃底
+            }
+            float density = view.getResources().getDisplayMetrics().density;
+            boolean night = (view.getResources().getConfiguration().uiMode
+                & android.content.res.Configuration.UI_MODE_NIGHT_MASK)
+                == android.content.res.Configuration.UI_MODE_NIGHT_YES;
+
             Object shader = Class.forName("android.graphics.RuntimeShader")
                 .getConstructor(String.class)
-                .newInstance(LiquidGlassShaders.REFRACTION_DISPERSION);
+                .newInstance(LiquidGlassShaders.LIQUID_GLASS);
             Class<?> cls = shader.getClass();
             cls.getMethod("setInputShader", String.class, Shader.class).invoke(shader, "content", contentShader);
             cls.getMethod("setFloatUniform", String.class, Float.TYPE, Float.TYPE)
@@ -158,13 +186,19 @@ public final class GlassBackdrop {
             cls.getMethod("setFloatUniform", String.class, Float.TYPE, Float.TYPE, Float.TYPE, Float.TYPE)
                 .invoke(shader, "cornerRadii", cornerRadius, cornerRadius, cornerRadius, cornerRadius);
             cls.getMethod("setFloatUniform", String.class, Float.TYPE)
-                .invoke(shader, "refractionHeight", Math.min(view.getWidth(), view.getHeight()) * 0.35f);
+                .invoke(shader, "refractionHeight", lensHeightDp * density);
             cls.getMethod("setFloatUniform", String.class, Float.TYPE)
-                .invoke(shader, "refractionAmount", Math.min(view.getWidth(), view.getHeight()) * 0.12f);
+                .invoke(shader, "refractionAmount", lensAmountDp * density);
             cls.getMethod("setFloatUniform", String.class, Float.TYPE)
                 .invoke(shader, "depthEffect", 0.25f);
             cls.getMethod("setFloatUniform", String.class, Float.TYPE)
                 .invoke(shader, "chromaticAberration", 1.4f);
+            cls.getMethod("setFloatUniform", String.class, Float.TYPE)
+                .invoke(shader, "edgeLight", night ? 0.7f : 0.9f);
+            cls.getMethod("setFloatUniform", String.class, Float.TYPE, Float.TYPE)
+                .invoke(shader, "lightDir", 0.28f, -1.0f);
+            cls.getMethod("setColorUniform", String.class, Integer.TYPE)
+                .invoke(shader, "surfaceTint", surfaceTint);
             return (Shader) shader;
         } catch (Throwable t) {
             return null;
