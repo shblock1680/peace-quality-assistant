@@ -6,6 +6,7 @@ import android.view.ViewGroup
 import android.widget.FrameLayout
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.text.BasicText
@@ -102,7 +103,14 @@ object LiquidViews {
                     delay(300)
                 }
             }
-            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+            // wrap_content 场景绝不能用 fillMaxSize，否则 ComposeView 会撑满整页挤没其他内容
+            val boxModifier = when {
+                matchW && matchH -> Modifier.fillMaxSize()
+                matchW -> Modifier.fillMaxWidth()
+                matchH -> Modifier.fillMaxHeight()
+                else -> Modifier
+            }
+            Box(boxModifier, contentAlignment = Alignment.Center) {
                 LiquidButton(
                     onClick = { if (button.isEnabled) button.performClick() },
                     backdrop = backdrop,
@@ -137,7 +145,7 @@ object LiquidViews {
         parent.addView(frame, index, params)
 
         switch.layoutParams = FrameLayout.LayoutParams(
-            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
         )
         frame.addView(switch)
         switch.alpha = 0f
@@ -153,7 +161,7 @@ object LiquidViews {
         frame.addView(
             cv,
             FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
             )
         )
         cv.setContent {
@@ -166,7 +174,7 @@ object LiquidViews {
                 }
             }
             Row(
-                Modifier.fillMaxSize(),
+                Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 if (label.isNotEmpty()) {
@@ -201,7 +209,7 @@ object LiquidViews {
         parent.addView(frame, index, params)
 
         slider.layoutParams = FrameLayout.LayoutParams(
-            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
         )
         frame.addView(slider)
         slider.alpha = 0f
@@ -214,7 +222,7 @@ object LiquidViews {
         frame.addView(
             cv,
             FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
             )
         )
         cv.setContent {
@@ -225,7 +233,7 @@ object LiquidViews {
                     delay(300)
                 }
             }
-            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+            Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
                 LiquidSlider(
                     value = { value.value },
                     onValueChange = { v ->

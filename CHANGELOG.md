@@ -717,3 +717,8 @@
 
 - LiquidViews.kt 与 RealGlassNav.kt 继续调整
 - Java 玻璃组件的调用点同步更新
+
+## v15.2 — 玻璃控件持续调整
+
+- Compose 底栏/玻璃控件细节修正
+- 调用点同步更新
