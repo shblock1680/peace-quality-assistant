@@ -73,6 +73,18 @@ public class GlassCard extends FrameLayout {
         return v * getResources().getDisplayMetrics().density;
     }
 
+    @Override
+    protected void onAttachedToWindow() {
+        super.onAttachedToWindow();
+        GlassBackdrop.register(this); // 滚动时逐帧重绘，玻璃底实时跟随
+    }
+
+    @Override
+    protected void onDetachedFromWindow() {
+        super.onDetachedFromWindow();
+        GlassBackdrop.unregister(this);
+    }
+
     private void buildPaints() {
         base.setColor(night ? 0x1FFFFFFF : 0x8CFFFFFF);
         sheen.setShader(new LinearGradient(0, 0, 1, 1,

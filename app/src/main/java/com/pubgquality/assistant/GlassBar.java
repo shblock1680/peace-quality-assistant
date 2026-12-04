@@ -261,6 +261,18 @@ public class GlassBar extends LinearLayout {
     }
 
     @Override
+    protected void onAttachedToWindow() {
+        super.onAttachedToWindow();
+        GlassBackdrop.register(this); // 滚动时逐帧重绘，玻璃底实时跟随
+    }
+
+    @Override
+    protected void onDetachedFromWindow() {
+        super.onDetachedFromWindow();
+        GlassBackdrop.unregister(this);
+    }
+
+    @Override
     protected void onSizeChanged(int w, int h, int oldw, int oldh) {
         super.onSizeChanged(w, h, oldw, oldh);
         float inset = dp(1.2f);

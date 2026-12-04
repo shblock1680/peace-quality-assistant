@@ -31,6 +31,34 @@ public final class GlassBackdrop {
 
     private static final WeakHashMap<View, GlassBackdrop> CACHE = new WeakHashMap<>();
 
+    /** 已注册的玻璃组件：页面滚动时逐个 invalidate，强制逐帧重绘（否则 View
+     * 体系滚动只平移显示列表，onDraw 不会被调用，玻璃底永远是旧帧）。 */
+    private static final WeakHashMap<View, Boolean> GLASS_VIEWS = new WeakHashMap<>();
+    private static final WeakHashMap<android.view.ViewTreeObserver, Boolean> OBSERVED_TREES = new WeakHashMap<>();
+    private static final android.view.ViewTreeObserver.OnScrollChangedListener SCROLL_LISTENER =
+        () -> {
+            for (View glass : GLASS_VIEWS.keySet()) {
+                glass.invalidate();
+            }
+        };
+
+    /** 玻璃组件在 onAttachedToWindow 注册，滚动时才会被逐帧刷新。 */
+    public static void register(View glassView) {
+        GLASS_VIEWS.put(glassView, Boolean.TRUE);
+        android.view.ViewTreeObserver vto = glassView.getViewTreeObserver();
+        if (vto != null && !OBSERVED_TREES.containsKey(vto)) {
+            OBSERVED_TREES.put(vto, Boolean.TRUE);
+            vto.addOnScrollChangedListener(SCROLL_LISTENER);
+        }
+        // 首次抓帧可能赶在页面布局完成前，补两次延迟重绘兜底
+        glassView.postDelayed(glassView::invalidate, 300);
+        glassView.postDelayed(glassView::invalidate, 900);
+    }
+
+    public static void unregister(View glassView) {
+        GLASS_VIEWS.remove(glassView);
+    }
+
     /** 正在抓帧：此时组件应退回普通绘制，避免递归。 */
     static boolean capturing;
     private static boolean shaderEnabled;

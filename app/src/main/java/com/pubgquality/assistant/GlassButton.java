@@ -93,6 +93,18 @@ public class GlassButton extends MaterialButton {
         return v * getResources().getDisplayMetrics().density;
     }
 
+    @Override
+    protected void onAttachedToWindow() {
+        super.onAttachedToWindow();
+        GlassBackdrop.register(this); // 滚动时逐帧重绘，玻璃底实时跟随
+    }
+
+    @Override
+    protected void onDetachedFromWindow() {
+        super.onDetachedFromWindow();
+        GlassBackdrop.unregister(this);
+    }
+
     private void build() {
         base.setColor(night ? 0x26FFFFFF : 0xA6FFFFFF);
         rim.setStyle(Paint.Style.STROKE);
