@@ -14,16 +14,20 @@ import android.view.View;
 import java.util.WeakHashMap;
 
 /**
- * 共享背景帧：每帧（节流）把页面真实内容抓成一张小图，逐字对齐
- * Kyant0/AndroidLiquidGlass 的 backdrop 管线——vibrancy（饱和度 1.5 的官方矩阵）、
- * blur（Stack Blur，对应库的 blur 效果）、lens（SDF 折射着色器，参数语义与库一致：
- * refractionAmount 取负、depthEffect/chromaticAberration 默认关）。
- * 整页只抓一次，所有玻璃组件按各自位置采样同一张底。
+ * 共享背景帧（实时版）：每个玻璃组件绘制前把页面真实内容抓成一张小图，
+ * 滚动时逐帧跟随（玻璃底永不错位），停下后补一帧带 vibrancy + blur 的精修帧。
+ * 管线逐字对齐 Kyant0/AndroidLiquidGlass 的 backdrop：vibrancy（饱和度 1.5）、
+ * blur（Stack Blur）、lens（SDF 折射，refractionAmount 取负、色散开启）。
+ *
+ * <p>采样矩阵：小图 px = 页面 px / (页面宽 / 小图宽)，必须按精确比例换算，
+ * 写成整数倍放大采样会全部越界 clamp 到边缘（会导致玻璃底发黑/文字涂抹）。</p>
  */
 public final class GlassBackdrop {
 
     private static final int SCALE = 6; // 1/6 缩采样，配合 Stack Blur ≈ 库的 blur 效果
-    private static final long MIN_INTERVAL_NS = 80_000_000L; // 80ms
+    private static final long FRAME_NS = 16_000_000L;      // 逐帧实时捕获
+    private static final long FULL_FX_GAP_NS = 60_000_000L; // 间隔超过 60ms 才做 vibrancy+blur
+    private static final long SETTLE_DELAY_MS = 220L;       // 停手后补精修帧
 
     private static final WeakHashMap<View, GlassBackdrop> CACHE = new WeakHashMap<>();
 
@@ -31,9 +35,14 @@ public final class GlassBackdrop {
     static boolean capturing;
     private static boolean shaderEnabled;
 
-    private Bitmap bitmap;          // 原图 + vibrancy（卡片用，库里卡片不带 blur）
-    private Bitmap blurredBitmap;   // 原图 + vibrancy + blur（底栏/按钮用）
+    private Bitmap bitmap;          // 原图（+vibrancy）：卡片用
+    private Bitmap blurredBitmap;   // 原图（+vibrancy+blur）：底栏/按钮用
+    private boolean blurredIsFast;  // blurredBitmap 当前是未模糊的快速帧
     private long capturedAt;
+    private int capturedW;
+    private int capturedH;
+    private float density = 3f;
+    private boolean settleScheduled;
     private final int[] rootLoc = new int[2];
     private final int[] viewLoc = new int[2];
     private Object lensShader;
@@ -80,13 +89,17 @@ public final class GlassBackdrop {
         return Build.VERSION.SDK_INT >= 33;
     }
 
-    /** 抓一帧（节流）：先铺底色/壁纸，再抓页面真实内容，最后 vibrancy + blur。 */
+    /**
+     * 抓一帧（逐帧节流）。快速连续调用（滚动中）只抓原图保证实时对齐；
+     * 间隔较长或停手后的补帧才做 vibrancy + blur 精修。返回是否可用。
+     */
     public boolean ensure(View contentRoot) {
         if (contentRoot == null) {
             return false;
         }
         long now = System.nanoTime();
-        if (bitmap != null && now - capturedAt < MIN_INTERVAL_NS) {
+        long gap = now - capturedAt;
+        if (bitmap != null && gap < FRAME_NS) {
             return true;
         }
         if (capturing) {
@@ -97,7 +110,9 @@ public final class GlassBackdrop {
         if (w <= 0 || h <= 0) {
             return false;
         }
+        boolean fullFx = bitmap == null || gap >= FULL_FX_GAP_NS;
         try {
+            density = contentRoot.getResources().getDisplayMetrics().density;
             int bw = Math.max(8, w / SCALE);
             int bh = Math.max(8, h / SCALE);
             if (bitmap == null || bitmap.getWidth() != bw || bitmap.getHeight() != bh) {
@@ -108,7 +123,7 @@ public final class GlassBackdrop {
             }
             capturing = true;
             Canvas canvas = new Canvas(bitmap);
-            canvas.scale(1f / SCALE, 1f / SCALE);
+            canvas.scale(bw / (float) w, bh / (float) h);
             // 先铺底色/壁纸兜底，避免透明区域发黑
             android.content.Context ctx = contentRoot.getContext();
             if (ThemeUtil.hasWallpaper(ctx)) {
@@ -127,10 +142,20 @@ public final class GlassBackdrop {
                 }
                 canvas.drawColor(bg);
             }
-            // 再抓页面真实内容（对应库的 layerBackdrop 全帧捕获）
+            // 抓页面真实内容（对应库的 layerBackdrop 全帧捕获）
             contentRoot.draw(canvas);
-            applyVibrancy(bitmap);
-            rebuildBlurred(ctx);
+            capturedW = w;
+            capturedH = h;
+
+            if (fullFx) {
+                applyVibrancy(bitmap);
+                rebuildBlurred();
+                blurredIsFast = false;
+            } else {
+                // 滚动中的快速帧：不做模糊，保证每帧开销最小
+                blurredIsFast = true;
+                scheduleSettle(contentRoot);
+            }
             capturedAt = System.nanoTime();
             return true;
         } catch (Throwable t) {
@@ -138,6 +163,19 @@ public final class GlassBackdrop {
         } finally {
             capturing = false;
         }
+    }
+
+    /** 停手后补一帧精修帧（触发一次重绘，ensure 里 gap 足够大就走完整管线）。 */
+    private void scheduleSettle(final View contentRoot) {
+        if (settleScheduled) {
+            return;
+        }
+        settleScheduled = true;
+        contentRoot.postDelayed(() -> {
+            settleScheduled = false;
+            capturedAt = 0;
+            contentRoot.invalidate();
+        }, SETTLE_DELAY_MS);
     }
 
     /** 库的 vibrancy()：colorControls 饱和度 1.5，矩阵逐字搬运。 */
@@ -164,16 +202,20 @@ public final class GlassBackdrop {
         return v < 0 ? 0 : (v > 255 ? 255 : (int) (v + 0.5f));
     }
 
-    /** 库的 blur(8dp)：换算到 1/6 小图上的 Stack Blur 半径。 */
-    private void rebuildBlurred(Context ctx) {
+    /** 库的 blur(8dp)：换算到小图上的 Stack Blur 半径。 */
+    private void rebuildBlurred() {
         if (bitmap == null) {
             return;
         }
-        if (blurredBitmap != null) {
-            blurredBitmap.recycle();
+        if (blurredBitmap == null
+            || blurredBitmap.getWidth() != bitmap.getWidth()
+            || blurredBitmap.getHeight() != bitmap.getHeight()) {
+            if (blurredBitmap != null) {
+                blurredBitmap.recycle();
+            }
+            blurredBitmap = Bitmap.createBitmap(bitmap.getWidth(), bitmap.getHeight(), Bitmap.Config.ARGB_8888);
         }
-        blurredBitmap = bitmap.copy(Bitmap.Config.ARGB_8888, true);
-        float density = ctx.getResources().getDisplayMetrics().density;
+        new Canvas(blurredBitmap).drawBitmap(bitmap, 0, 0, null);
         int radius = Math.max(1, Math.round(8f * density / SCALE));
         StackBlur.blur(blurredBitmap, radius);
     }
@@ -196,16 +238,16 @@ public final class GlassBackdrop {
     /**
      * 给某个 View 生成采样它所在区域的液态玻璃着色器。
      *
-     * <p>API 33+ 且开启折射（或 forceLens）时用 {@link LiquidGlassShaders#LIQUID_GLASS}，
-     * 参数语义与库一致：refractionAmount 取负（放大镜式弯折）、depthEffect/
-     * chromaticAberration 默认 0（Catalog 组件均未开启）；其余情况退化为
-     * BitmapShader——仍然是 vibrancy + blur 处理过的真模糊玻璃底。失败返回 null。</p>
+     * <p>API 33+ 且开启折射（或 forceLens）时用 {@link LiquidGlassShaders#LIQUID_GLASS}：
+     * refractionAmount 取负（库的放大镜式内凹弯折）、色散开启；
+     * 其余情况退化为 BitmapShader——仍是实时抓取的玻璃底。失败返回 null。</p>
      */
     public Shader shaderFor(View view, float cornerRadius,
             float lensHeightDp, float lensAmountDp, int surfaceTint,
             boolean forceLens, boolean blurred) {
-        Bitmap source = blurred ? blurredBitmap : bitmap;
-        if (source == null || source.isRecycled() || view.getWidth() <= 0 || view.getHeight() <= 0) {
+        Bitmap source = (blurred && !blurredIsFast && blurredBitmap != null) ? blurredBitmap : bitmap;
+        if (source == null || source.isRecycled() || capturedW <= 0
+            || view.getWidth() <= 0 || view.getHeight() <= 0) {
             return null;
         }
         try {
@@ -215,16 +257,18 @@ public final class GlassBackdrop {
             float dx = viewLoc[0] - rootLoc[0];
             float dy = viewLoc[1] - rootLoc[1];
 
+            // 页面 px → 小图 px 的精确比例（不能四舍五入成整数倍，否则采样越界）
+            float sx = source.getWidth() / (float) capturedW;
+            float sy = source.getHeight() / (float) capturedH;
             BitmapShader contentShader = new BitmapShader(source, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP);
             Matrix matrix = new Matrix();
-            matrix.setScale((float) SCALE, (float) SCALE);
-            matrix.postTranslate(-dx, -dy);
+            matrix.setScale(sx, sy);
+            matrix.postTranslate(dx * sx, dy * sy);
             contentShader.setLocalMatrix(matrix);
 
             if (!available() || (!shaderEnabled && !forceLens)) {
-                return contentShader; // 无 AGSL：真模糊玻璃底
+                return contentShader; // 无 AGSL：实时玻璃底（无透镜）
             }
-            float density = view.getResources().getDisplayMetrics().density;
 
             if (lensShader == null) {
                 lensShader = Class.forName("android.graphics.RuntimeShader")
@@ -244,11 +288,11 @@ public final class GlassBackdrop {
             // 库里 lens() 的 refractionAmount 取负值（放大镜式内凹弯折）
             cls.getMethod("setFloatUniform", String.class, Float.TYPE)
                 .invoke(lensShader, "refractionAmount", -lensAmountDp * density);
-            // Catalog 组件均未开 depthEffect / chromaticAberration / 额外边缘光
             cls.getMethod("setFloatUniform", String.class, Float.TYPE)
                 .invoke(lensShader, "depthEffect", 0f);
+            // 色散开启（库参数：chromaticAberration = 1）
             cls.getMethod("setFloatUniform", String.class, Float.TYPE)
-                .invoke(lensShader, "chromaticAberration", 0f);
+                .invoke(lensShader, "chromaticAberration", 1f);
             cls.getMethod("setFloatUniform", String.class, Float.TYPE)
                 .invoke(lensShader, "edgeLight", 0f);
             cls.getMethod("setFloatUniform", String.class, Float.TYPE, Float.TYPE)
@@ -294,9 +338,9 @@ public final class GlassBackdrop {
      * 无 AGSL 时退化为 Plain（白色 38% 细边）。
      */
     public void drawHighlight(Canvas canvas, View view, RectF rect, float cornerRadius) {
-        float density = view.getResources().getDisplayMetrics().density;
+        float d = view.getResources().getDisplayMetrics().density;
         highlightPaint.setStyle(Paint.Style.STROKE);
-        highlightPaint.setStrokeWidth(0.5f * density);
+        highlightPaint.setStrokeWidth(0.5f * d);
         Shader hs = highlightShaderFor(view, cornerRadius);
         if (hs != null) {
             highlightPaint.setShader(hs);
