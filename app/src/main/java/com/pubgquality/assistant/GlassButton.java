@@ -163,26 +163,19 @@ public class GlassButton extends MaterialButton {
             super.onDraw(canvas);
             return;
         }
-        // Catalog LiquidButton：真模糊玻璃底 + lens(12dp, 24dp) + 方向性边缘光
+        // Catalog LiquidButton：vibrancy + blur + lens(12dp, 24dp) + Highlight.Default
         if (!GlassBackdrop.capturing && !GlassBackdrop.isSettings(getContext())) {
             android.view.View root = GlassBackdrop.contentRootOf(this);
             GlassBackdrop backdrop = GlassBackdrop.of(root);
             android.graphics.Shader shader = null;
             if (backdrop.ensure(root)) {
-                shader = backdrop.shaderFor(this, corner, 12f, 24f,
-                    night ? 0x33121212 : 0x21FAFAFA);
+                shader = backdrop.shaderFor(this, corner, 12f, 24f, 0, false, true);
             }
             if (shader != null) {
                 glassPaint.setShader(shader);
                 canvas.drawRoundRect(rect, corner, corner, glassPaint);
-                // Highlight.Default：上亮下暗的轮廓描边
-                rim.setShader(new LinearGradient(0, rect.top, 0, rect.bottom,
-                    new int[]{night ? 0x66FFFFFF : 0xCCFFFFFF,
-                        night ? 0x2EFFFFFF : 0x59FFFFFF,
-                        night ? 0x14FFFFFF : 0x26FFFFFF},
-                    new float[]{0f, 0.4f, 1f}, Shader.TileMode.CLAMP));
-                canvas.drawRoundRect(rect, corner, corner, rim);
-                rim.setShader(null);
+                // 库的 Highlight.Default：白色 50% Plus 叠加细边
+                backdrop.drawHighlight(canvas, this, rect, corner);
                 super.onDraw(canvas);
                 return;
             }

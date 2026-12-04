@@ -3,10 +3,8 @@ package com.pubgquality.assistant;
 import android.content.Context;
 import android.content.res.Configuration;
 import android.graphics.Canvas;
-import android.graphics.LinearGradient;
 import android.graphics.Paint;
 import android.graphics.Path;
-import android.graphics.RadialGradient;
 import android.graphics.RectF;
 import android.graphics.Shader;
 import android.util.AttributeSet;
@@ -19,28 +17,20 @@ import android.widget.TextView;
 /**
  * 苹果液态玻璃（Liquid Glass）底栏。
  *
- * <p>视觉与配方对齐 Kyant0/AndroidLiquidGlass 的 Catalog「LiquidBottomTabs」：
- * 胶囊外形；真实模糊玻璃底（{@link GlassBackdrop} 缩采样壁纸/背景，非 AGSL 设备也有）；
- * 开启折射后叠加 lens(24dp, 24dp) 透镜与色散；表面 40% 容器染色
- * （浅色 #FAFAFA / 深色 #121212）；方向性边缘光（顶部高光带 + 细亮线、底部背光）；
- * 选中 thumb 为 10% 黑/白胶囊；下方一枚大而软的漂浮投影。</p>
- *
- * <p>折射算法参考 shuding/liquid-glass（MIT）与 Kyant0/AndroidLiquidGlass（Apache 2.0）。</p>
+ * <p>渲染管线逐字对齐 Kyant0/AndroidLiquidGlass 的 Catalog「LiquidBottomTabs」：
+ * 胶囊外形（Capsule）→ vibrancy（饱和度 1.5）→ blur(8dp) → lens(24dp, 24dp) →
+ * 表面 40% 容器染色（浅色 #FAFAFA / 深色 #121212）→ Highlight.Default
+ * （白色 50%、Plus 叠加、0.5dp 描边、45°）→ Shadow（黑 10%、偏移 +4dp）。
+ * 选中 thumb 为 10% 黑/白胶囊。所有效果通过 {@link GlassBackdrop} 共享管线实现，
+ * 无 AGSL 的设备退化为 vibrancy + blur 的真模糊玻璃底 + Plain 高光。</p>
  */
 public class GlassBar extends LinearLayout {
 
     private final Paint bodyPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final Paint glowPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint rimPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final Paint sheenPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final Paint highlightPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint shadowPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint pillPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint glassPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final Paint innerShadowPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final Paint specularPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final Paint circlePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final Paint edgePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final RectF rect = new RectF();
     private final Path clipPath = new Path();
 
@@ -95,7 +85,7 @@ public class GlassBar extends LinearLayout {
         postInvalidate();
     }
 
-    /** 苹果液态玻璃为胶囊形：圆角取玻璃高度的一半。 */
+    /** Catalog 的 Capsule 形状：圆角取高度一半。 */
     private float cornerRadius() {
         float h = rect.height() > 0 ? rect.height() : dp(64);
         return h / 2f;
@@ -275,160 +265,76 @@ public class GlassBar extends LinearLayout {
         super.onSizeChanged(w, h, oldw, oldh);
         float inset = dp(1.2f);
         rect.set(inset, inset, w - inset, h - inset);
-        buildShaders();
+        buildPaints();
     }
 
-    private void buildShaders() {
-        float radius = cornerRadius();
+    private void buildPaints() {
+        // 40% 容器染色（Catalog containerColor）：浅色 #FAFAFA / 深色 #121212
         bodyPaint.setShader(null);
-        bodyPaint.setColor(night ? 0x10FFFFFF : 0x33FFFFFF);
+        bodyPaint.setColor(night ? 0x66121212 : 0x66FAFAFA);
 
-        // 顶部受光的竖向柔光（苹果液态玻璃的光从上往下衰减）
-        sheenPaint.setShader(new LinearGradient(rect.left, rect.top, rect.left, rect.bottom,
-            new int[]{night ? 0x26FFFFFF : 0x40FFFFFF,
-                night ? 0x08FFFFFF : 0x12FFFFFF, 0x00FFFFFF},
-            new float[]{0f, 0.45f, 1f}, Shader.TileMode.CLAMP));
-
-        glowPaint.setShader(new RadialGradient(
-            rect.left + rect.width() * 0.30f, rect.top,
-            Math.max(rect.width(), rect.height()) * 0.9f,
-            new int[]{night ? 0x12FFFFFF : 0x1AFFFFFF, 0x00FFFFFF},
-            null, Shader.TileMode.CLAMP));
-
-        innerShadowPaint.setStyle(Paint.Style.STROKE);
-        innerShadowPaint.setColor(night ? 0x22000000 : 0x14000000);
-
-        // 轮廓亮边也带方向：顶部最亮，向底部渐隐
         rimPaint.setStyle(Paint.Style.STROKE);
-        rimPaint.setStrokeWidth(dp(1));
-        rimPaint.setShader(new LinearGradient(0, rect.top, 0, rect.bottom,
-            new int[]{night ? 0x66FFFFFF : 0xCCFFFFFF,
-                night ? 0x2EFFFFFF : 0x66FFFFFF,
-                night ? 0x14FFFFFF : 0x2EFFFFFF},
-            new float[]{0f, 0.45f, 1f}, Shader.TileMode.CLAMP));
+        rimPaint.setStrokeWidth(dp(0.5f));
+        rimPaint.setColor(night ? 0x33FFFFFF : 0x40FFFFFF);
 
-        edgePaint.setStyle(Paint.Style.STROKE);
-        edgePaint.setStrokeWidth(dp(1));
-        edgePaint.setColor(night ? 0x22FFFFFF : 0x12FFFFFF);
-
-        // Catalog 选中 thumb：浅色主题 10% 黑 / 深色主题 10% 白，比主题色胶囊更像 iOS
+        // Catalog 选中 thumb：浅色主题 10% 黑 / 深色主题 10% 白
         pillPaint.setShader(null);
         pillPaint.setColor(night ? 0x1AFFFFFF : 0x1A000000);
 
         clipPath.reset();
-        clipPath.addRoundRect(rect, radius, radius, Path.Direction.CW);
+        clipPath.addRoundRect(rect, cornerRadius(), cornerRadius(), Path.Direction.CW);
     }
 
-    /** 按纯 CSS 液态玻璃的构成叠加：内阴影、45° 高光、双层描边、内圈细线。 */
-    private void drawCssGlass(Canvas canvas, float radius, boolean withSpecular) {
-        innerShadowPaint.setStyle(Paint.Style.STROKE);
-        innerShadowPaint.setStrokeWidth(dp(3));
-        innerShadowPaint.setColor(night ? 0x12000000 : 0x14000000);
-        RectF inset = new RectF(rect.left + dp(2), rect.top + dp(2),
-            rect.right - dp(2), rect.bottom - dp(2));
-        canvas.drawRoundRect(inset, radius - dp(2), radius - dp(2), innerShadowPaint);
-        innerShadowPaint.setStrokeWidth(dp(6));
-        innerShadowPaint.setColor(night ? 0x0A000000 : 0x0D000000);
-        inset.inset(dp(3), dp(3));
-        canvas.drawRoundRect(inset, radius - dp(4), radius - dp(4), innerShadowPaint);
-
-        if (withSpecular) {
-            specularPaint.setShader(new LinearGradient(
-                rect.left, rect.bottom, rect.right, rect.top,
-                new int[]{0x22FFFFFF, 0x00FFFFFF, 0x00FFFFFF, 0x22FFFFFF},
-                new float[]{0f, 0.10f, 0.90f, 1f},
-                Shader.TileMode.CLAMP));
-            canvas.drawRoundRect(rect, radius, radius, specularPaint);
-        }
-
-        circlePaint.setStyle(Paint.Style.STROKE);
-        circlePaint.setStrokeWidth(dp(1));
-        circlePaint.setColor(0x33FFFFFF);
-        RectF inner = new RectF(rect.left + dp(4.5f), rect.top + dp(4.5f),
-            rect.right - dp(4.5f), rect.bottom - dp(4.5f));
-        canvas.drawRoundRect(inner, radius - dp(4.5f), radius - dp(4.5f), circlePaint);
-
-        edgePaint.setStyle(Paint.Style.STROKE);
-        edgePaint.setStrokeWidth(dp(1));
-        edgePaint.setColor(night ? 0x40FFFFFF : 0x1FFFFFFF);
-        canvas.drawRoundRect(rect, radius, radius, edgePaint);
-    }
-
-    /** 方向性边缘光：顶部受光细亮线 + 底部背光阴影，苹果液态玻璃的光源感。 */
-    private void drawDirectionalLight(Canvas canvas, float radius) {
-        // 顶部细亮线：只在最上沿几像素内可见
-        highlightPaint.setStyle(Paint.Style.STROKE);
-        highlightPaint.setStrokeWidth(dp(1.2f));
-        highlightPaint.setShader(new LinearGradient(0, rect.top, 0, rect.top + dp(3.5f),
-            night ? 0x99FFFFFF : 0xF2FFFFFF, 0x00FFFFFF, Shader.TileMode.CLAMP));
-        canvas.drawRoundRect(rect, radius, radius, highlightPaint);
-        highlightPaint.setShader(null);
-
-        // 底部内侧背光阴影，增加玻璃厚度
-        innerShadowPaint.setStyle(Paint.Style.STROKE);
-        innerShadowPaint.setStrokeWidth(dp(2));
-        innerShadowPaint.setShader(new LinearGradient(0, rect.bottom - dp(9), 0, rect.bottom - dp(1),
-            0x00000000, night ? 0x59000000 : 0x2E000000, Shader.TileMode.CLAMP));
-        RectF shade = new RectF(rect);
-        shade.inset(dp(1.5f), dp(1.5f));
-        canvas.drawRoundRect(shade, radius - dp(1.5f), radius - dp(1.5f), innerShadowPaint);
-        innerShadowPaint.setShader(null);
-    }
-
-    /** 取共享玻璃底：壁纸/背景的缩采样模糊图；开启折射时为 AGSL 透镜着色器。 */
-    private Shader resolveGlassShader(float radius) {
-        if (GlassBackdrop.capturing || GlassBackdrop.isSettings(getContext())) {
-            return null;
-        }
-        View root = GlassBackdrop.contentRootOf(this);
-        if (root == null) {
-            return null;
-        }
-        GlassBackdrop backdrop = GlassBackdrop.of(root);
-        if (!backdrop.ensure(root)) {
-            return null;
-        }
-        // Catalog LiquidBottomTabs 配方：lens(24dp, 24dp) + containerColor 40%
+    /** 共享玻璃底：vibrancy + blur(8dp)，开折射时为 lens(24dp, 24dp) 透镜。 */
+    private Shader resolveGlassShader(GlassBackdrop backdrop, float radius) {
         int tint = night ? 0x66121212 : 0x66FAFAFA;
         return backdrop.shaderFor(this, radius, 24f, 24f, tint,
-            ThemeUtil.glassFx(getContext()));
+            ThemeUtil.glassFx(getContext()), true);
     }
 
     @Override
     protected void onDraw(Canvas canvas) {
         float radius = cornerRadius();
-        // 漂浮投影：一层大而软 + 一层贴底
-        shadowPaint.setColor(0x14000000);
-        canvas.drawRoundRect(rect.left, rect.top + dp(7), rect.right, rect.bottom + dp(7),
+
+        // Shadow.Default：黑 10%、y 偏移 +4dp、大半径柔化
+        shadowPaint.setColor(0x1A000000);
+        canvas.drawRoundRect(rect.left, rect.top + dp(4), rect.right, rect.bottom + dp(4),
             radius, radius, shadowPaint);
-        shadowPaint.setColor(0x2E000000);
-        canvas.drawRoundRect(rect.left, rect.top + dp(2.5f), rect.right, rect.bottom + dp(2.5f),
+        shadowPaint.setColor(0x0D000000);
+        canvas.drawRoundRect(rect.left, rect.top + dp(9), rect.right, rect.bottom + dp(9),
             radius, radius, shadowPaint);
+
+        GlassBackdrop backdrop = null;
+        Shader glass = null;
+        if (!GlassBackdrop.capturing && !GlassBackdrop.isSettings(getContext())) {
+            View root = GlassBackdrop.contentRootOf(this);
+            if (root != null) {
+                backdrop = GlassBackdrop.of(root);
+                if (backdrop.ensure(root)) {
+                    glass = resolveGlassShader(backdrop, radius);
+                }
+            }
+        }
 
         canvas.save();
         canvas.clipPath(clipPath);
-        Shader glass = resolveGlassShader(radius);
         if (glass != null) {
-            // 共享玻璃底（模糊壁纸/背景，开折射时为透镜）
             glassPaint.setShader(glass);
             canvas.drawRoundRect(rect, radius, radius, glassPaint);
-            canvas.drawRoundRect(rect, radius, radius, sheenPaint);
         } else {
-            // 玻璃底尚未就绪：多层渐变白玻璃
+            // 玻璃底尚未就绪：纯 40% 容器染色
             glassPaint.setShader(null);
-            canvas.drawRoundRect(rect, radius, radius, glowPaint);
             canvas.drawRoundRect(rect, radius, radius, bodyPaint);
-            canvas.drawRoundRect(rect, radius, radius, sheenPaint);
-            drawCssGlass(canvas, radius, true);
         }
         canvas.restore();
 
-        // 方向性边缘光（顶部亮线 / 底部背光）+ 轮廓描边
-        drawDirectionalLight(canvas, radius);
+        // Highlight.Default（白色 50% Plus 高光边）+ 细轮廓
+        if (backdrop != null) {
+            backdrop.drawHighlight(canvas, this, rect, radius);
+        }
         canvas.drawRoundRect(rect, radius, radius, rimPaint);
-        canvas.drawRoundRect(rect, radius, radius, edgePaint);
 
-        // 选中胶囊
+        // 选中 thumb（10% 黑/白胶囊）
         if (selectedIndex >= 0 && selectedIndex < getChildCount()) {
             View item = getChildAt(selectedIndex);
             if (item.getWidth() > 0) {
