@@ -851,3 +851,13 @@ versionCode: 168
 
 versionCode: 169
 已通过 assembleDebug / assembleDemo 和 APK v2 签名验证；发布时未检测到 USB 手机，未完成真机安装及游戏内超高清 120 帧验证。
+
+
+## v16.9 — 对齐 PUBG Tool 实际注入样本
+
+- 通过 USB 对比 PUBG Tool 操作前后的 PUBGM 配置目录，确认其只新增 311 字节 EnjoyCJZC.ini，未修改 UserCustom.ini 与 UserSettings.ini
+- PUBGM 配置撤回 16.8 推测的预设 5 与额外配置段，改为与 PUBG Tool 样本逐字节一致的 10 行内容
+- PUBGM 文件权限对齐实测样本 660；和平精英保留原有 644，Shizuku 与直接访问写入均生效
+
+versionCode: 170
+已通过 assembleDebug / assembleDemo 和 APK v2 签名验证；在指定真机完成 USB 安装与实际写入，Peace 输出文件与 PUBG Tool 样本逐字节一致（311 字节），权限同为 660。未验证游戏内具体画质与帧率档位。
