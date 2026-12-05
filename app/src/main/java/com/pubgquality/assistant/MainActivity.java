@@ -57,15 +57,17 @@ import rikka.shizuku.Shizuku;
  * Peace画质助手：用 Shizuku 的 shell 身份向游戏的 Saved/Config/Android 写入
  * EnjoyCJZC.ini（UE4 会加载该目录下的自定义配置），从而提升画质上限与帧率档位。
  *
- * <p>文件内容固定为 10 行 [FansSwitcher]（画质上限 4、8 档帧率索引 8、MSAA 4、LDR 1），
- * 这就是实测生效的那份配置；权限写成 660+chmod 644，确保游戏进程能读。</p>
+ * <p>和平精英保留实测生效的 10 行配置；PUBGM 额外写入超高清画质预设。
+ * 权限写成 660+chmod 644，确保游戏进程能读。</p>
  */
 public class MainActivity extends AppCompatActivity {
 
     private static final int REQ_SHIZUKU = 4901;
     private static final String INJECT_FILE = "EnjoyCJZC.ini";
 
-    /** 与实测生效的配置逐字节一致。 */
+    /**
+     * 和平精英：保留实测生效的 10 行配置，不修改现有行为。
+     */
     private static final String INJECT_CONTENT =
         "[FansSwitcher]\n"
             + "+CVars=r.PUBGMaxSupportQualityLevel=4\n"
@@ -78,6 +80,25 @@ public class MainActivity extends AppCompatActivity {
             + "+CVars=r.PUBGDeviceFPSUltimateHigh=8\n"
             + "+CVars=r.PUBGMSAASupport=4\n"
             + "+CVars=r.PUBGLDR=1";
+
+    /**
+     * PUBGM：除解锁帧率档位外，同时写入超高清（5）的画质上限和当前预设。
+     */
+    private static final String PUBGM_INJECT_CONTENT =
+        "[FansSwitcher]\n"
+            + "+CVars=r.PUBGMaxSupportQualityLevel=5\n"
+            + "+CVars=r.PUBGDeviceFPSDef=8\n"
+            + "+CVars=r.PUBGDeviceFPSLow=8\n"
+            + "+CVars=r.PUBGDeviceFPSMid=8\n"
+            + "+CVars=r.PUBGDeviceFPSHigh=8\n"
+            + "+CVars=r.PUBGDeviceFPSHDR=8\n"
+            + "+CVars=r.PUBGDeviceFPSUltralHigh=8\n"
+            + "+CVars=r.PUBGDeviceFPSUltimateHigh=8\n"
+            + "+CVars=r.PUBGMSAASupport=4\n"
+            + "+CVars=r.PUBGLDR=1\n\n"
+            + "[UserCustom DeviceProfile]\n"
+            + "+CVars=r.PUBGQualityLevel=5\n"
+            + "+CVars=r.UserQualitySetting=5";
 
     private static final class Game {
         final String pkg;
@@ -97,6 +118,12 @@ public class MainActivity extends AppCompatActivity {
         new Game("com.vng.pubgmobile", "PUBGM 越南"),
         new Game("com.pubg.imobile", "PUBGM 日服"),
     };
+
+    /** 和平精英沿用原配置，其余受支持的 PUBGM 版本写入超高清预设。 */
+    private String injectionContent() {
+        return currentGame != null && "com.tencent.tmgp.pubgmhd".equals(currentGame.pkg)
+            ? INJECT_CONTENT : PUBGM_INJECT_CONTENT;
+    }
 
     private final ExecutorService io = Executors.newSingleThreadExecutor();
     private final Handler main = new Handler(Looper.getMainLooper());
@@ -681,14 +708,17 @@ public class MainActivity extends AppCompatActivity {
         if (path == null) {
             return;
         }
+        final boolean pubgm = injectionContent() == PUBGM_INJECT_CONTENT;
         io.execute(() -> {
             Shell.Result exists = RootShell.run("test -f " + Shell.quote(path) + " && echo YES");
             if (!exists.out.contains("YES")) {
                 if (DemoMode.isDemo(this)) {
-            main.post(() -> injectStatus.setText("当前：已注入画质上限 4 · 帧率索引 8 · MSAA 4x"));
-            return;
-        }
-        main.post(() -> injectStatus.setText("当前：未注入（游戏使用内置画质档位）"));
+                    main.post(() -> injectStatus.setText(pubgm
+                        ? "当前：已注入超高清预设 5 · 画质上限 5 · 帧率索引 8 · MSAA 4x"
+                        : "当前：已注入画质上限 4 · 帧率索引 8 · MSAA 4x"));
+                    return;
+                }
+                main.post(() -> injectStatus.setText("当前：未注入（游戏使用内置画质档位）"));
                 return;
             }
             Shell.Result read = RootShell.run("cat " + Shell.quote(path));
@@ -696,6 +726,7 @@ public class MainActivity extends AppCompatActivity {
             String text = read.out;
             String quality = "?";
             String fps = "?";
+            String preset = "";
             Matcher mq = Pattern.compile("r\\.PUBGMaxSupportQualityLevel=(\\d+)").matcher(text);
             if (mq.find()) {
                 quality = mq.group(1);
@@ -704,15 +735,23 @@ public class MainActivity extends AppCompatActivity {
             if (mf.find()) {
                 fps = mf.group(1);
             }
+            Matcher mp = Pattern.compile("r\\.UserQualitySetting=(\\d+)").matcher(text);
+            if (mp.find()) {
+                preset = mp.group(1);
+                if ("5".equals(preset)) {
+                    preset = "5（超高清）";
+                }
+            }
             String finalQuality = quality;
             String finalFps = fps;
+            String presetSummary = preset.isEmpty() ? "" : " · 配置预设 " + preset;
             String[] parts = stat.out.trim().split("\\s+");
             String mode = parts.length > 0 ? parts[0] : "?";
             String owner = parts.length > 2 ? parts[2] : "?";
             String size = parts.length > 4 ? parts[4] : "?";
             String summary = mode + " · " + owner + " · " + size + " 字节";
             main.post(() -> injectStatus.setText(
-                "当前：已注入 · 画质上限 " + finalQuality + " · 帧率档 " + finalFps + "\n"
+                "当前：已注入 · 画质上限 " + finalQuality + presetSummary + " · 帧率档 " + finalFps + "\n"
                     + summary + "\n" + path));
         });
     }
@@ -752,6 +791,8 @@ public class MainActivity extends AppCompatActivity {
         if (!requireReady()) {
             return;
         }
+        final String content = injectionContent();
+        final boolean pubgm = content == PUBGM_INJECT_CONTENT;
         if (DemoMode.isDemo(this)) {
             log("检测到游戏配置目录：/sdcard/Android/data/.../files");
             log("写入 EnjoyCJZC.ini（演示）…");
@@ -761,17 +802,18 @@ public class MainActivity extends AppCompatActivity {
                 } catch (InterruptedException ignored) {
                 }
                 main.post(() -> {
-                    log("已写入 " + INJECT_CONTENT.length() + " 字节（演示）");
+                    log("已写入 " + content.length() + " 字节（演示）");
                     snackbar("已写入，进游戏看看");
                 });
             });
             return;
         }
+        String qualityDescription = pubgm ? "超高清预设 5、画质上限 5" : "画质上限 4";
         GlassDialog.confirm(this, "一键提升画面",
-            "写入 " + INJECT_FILE + "：画质上限 4、8 档帧率索引 8、MSAA 4、LDR 开。\n\n"
+            "写入 " + INJECT_FILE + "：" + qualityDescription + "、8 档帧率索引 8、MSAA 4、LDR 开。\n\n"
                 + "请先完全退出游戏，写入后再启动游戏。", "写入", () -> io.execute(() -> {
-                    boolean ok = writeInjection(INJECT_CONTENT);
-                    log(ok ? "已写入提升配置（" + INJECT_CONTENT.length() + " 字节）" : "写入失败");
+                    boolean ok = writeInjection(content);
+                    log(ok ? "已写入提升配置（" + content.length() + " 字节）" : "写入失败");
                     main.post(() -> {
                         refreshInjectStatus();
                         snackbar(ok ? "已写入，进游戏看看" : "写入失败，看日志");
@@ -803,8 +845,9 @@ public class MainActivity extends AppCompatActivity {
             return;
         }
         io.execute(() -> {
+            String fallback = injectionContent();
             Shell.Result read = RootShell.run("cat " + Shell.quote(injectPath()));
-            String content = read.code == 0 && !read.out.isEmpty() ? read.out : INJECT_CONTENT;
+            String content = read.code == 0 && !read.out.isEmpty() ? read.out : fallback;
             main.post(() -> {
                 EditText editor = new EditText(this);
                 editor.setInputType(InputType.TYPE_CLASS_TEXT

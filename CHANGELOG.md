@@ -841,3 +841,13 @@ versionCode: 167
 
 versionCode: 168
 已通过 assembleDebug / assembleDemo、APK v2 签名验证，并在指定真机完成 USB 安装及 AI→浏览器、设置→AI、浏览器→首页、首页→浏览器、浏览器→AI、AI→设置、代理→设置七组滑动交接截图复查，无 AndroidRuntime 崩溃。
+
+
+## v16.8 — PUBGM 超高清画质预设
+
+- 为 PUBGM 国际、台服、韩服、越南和日服写入超高清画质上限与当前预设（5），保留 120 帧索引配置
+- 使用独立的 PUBGM 配置段，和平精英原有实测配置保持不变
+- 注入状态增加当前画质预设显示，编辑器默认内容与一键提升使用同一套配置
+
+versionCode: 169
+已通过 assembleDebug / assembleDemo 和 APK v2 签名验证；发布时未检测到 USB 手机，未完成真机安装及游戏内超高清 120 帧验证。
