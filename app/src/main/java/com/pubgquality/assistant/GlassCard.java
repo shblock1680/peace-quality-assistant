@@ -36,6 +36,17 @@ public class GlassCard extends FrameLayout {
     private final Paint materialStroke = new Paint(Paint.ANTI_ALIAS_FLAG);
     private float corner;
     private android.graphics.Bitmap cache;
+    /** true 时由 LiquidViews 的原版 Compose Backdrop 绘制，禁用旧抓帧管线。 */
+    public boolean composeGlass;
+
+    /** 切换到 Compose 玻璃层后，旧 View 着色器不再参与绘制。 */
+    public void setComposeGlass(boolean enabled) {
+        composeGlass = enabled;
+        if (enabled) {
+            GlassBackdrop.unregister(this);
+        }
+        invalidate();
+    }
 
     public GlassCard(Context context) {
         this(context, null);
@@ -152,6 +163,12 @@ public class GlassCard extends FrameLayout {
 
     @Override
     protected void onDraw(Canvas canvas) {
+        // Compose 卡片使用统一的原版 Backdrop；旧 View 抓帧和着色器必须完全退出，
+        // 否则两套管线会互相采样玻璃层，产生彩色竖杠并造成整页反复重绘。
+        if (composeGlass && !material) {
+            super.onDraw(canvas);
+            return;
+        }
         // 抓帧时玻璃本体不绘制：背景帧里需要是玻璃下面的真实内容，
         // 否则浅色模式的白色降级底会把内容盖住，底栏透出来一片白
         if (GlassBackdrop.capturing && !material) {

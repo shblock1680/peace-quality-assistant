@@ -63,8 +63,10 @@ public final class GlassBackdrop {
     static boolean capturing;
     private static boolean shaderEnabled;
 
-    private Bitmap bitmap;          // 原图（+vibrancy）：卡片用
-    private Bitmap blurredBitmap;   // 原图（+vibrancy+blur）：底栏/按钮用
+    private Bitmap captureBitmap;    // 仅 CPU 抓帧使用，可安全复用
+    private Bitmap bitmap;          // 已发布的只读快照，GPU 使用期间绝不再改写
+    private Bitmap blurWorking;     // 仅 CPU 模糊处理使用
+    private Bitmap blurredBitmap;   // 已发布的只读模糊快照
     private boolean blurredIsFast;  // blurredBitmap 当前是未模糊的快速帧
     private long capturedAt;
     private int capturedW;
@@ -73,8 +75,10 @@ public final class GlassBackdrop {
     private boolean settleScheduled;
     private final int[] rootLoc = new int[2];
     private final int[] viewLoc = new int[2];
-    private Object lensShader;
-    private Object highlightShader;
+    // RuntimeShader 的 input/uniform 都是可变状态。每个 View 独立持有，
+    // 防止多张卡片在显示列表录制时互相覆盖采样区域与尺寸。
+    private final WeakHashMap<View, Object> lensShaders = new WeakHashMap<>();
+    private final WeakHashMap<View, Object> highlightShaders = new WeakHashMap<>();
     private final Paint highlightPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
 
     public static GlassBackdrop of(View contentRoot) {
@@ -148,14 +152,15 @@ public final class GlassBackdrop {
             density = contentRoot.getResources().getDisplayMetrics().density;
             int bw = Math.max(8, w / SCALE);
             int bh = Math.max(8, h / SCALE);
-            if (bitmap == null || bitmap.getWidth() != bw || bitmap.getHeight() != bh) {
-                if (bitmap != null) {
-                    bitmap.recycle();
+            if (captureBitmap == null || captureBitmap.getWidth() != bw || captureBitmap.getHeight() != bh) {
+                if (captureBitmap != null) {
+                    captureBitmap.recycle();
                 }
-                bitmap = Bitmap.createBitmap(bw, bh, Bitmap.Config.ARGB_8888);
+                captureBitmap = Bitmap.createBitmap(bw, bh, Bitmap.Config.ARGB_8888);
             }
             capturing = true;
-            Canvas canvas = new Canvas(bitmap);
+            Canvas canvas = new Canvas(captureBitmap);
+            canvas.drawColor(android.graphics.Color.TRANSPARENT, android.graphics.PorterDuff.Mode.CLEAR);
             canvas.scale(bw / (float) w, bh / (float) h);
             // 先铺底色/壁纸兜底，避免透明区域发黑
             android.content.Context ctx = contentRoot.getContext();
@@ -196,11 +201,13 @@ public final class GlassBackdrop {
             capturedH = h;
 
             if (fullFx) {
-                applyVibrancy(bitmap);
+                applyVibrancy(captureBitmap);
+                bitmap = captureBitmap.copy(Bitmap.Config.ARGB_8888, false);
                 rebuildBlurred();
                 blurredIsFast = false;
             } else {
-                // 滚动中的快速帧：不做模糊，保证每帧开销最小
+                // 发布只读快照，下一轮只修改 captureBitmap，避免 CPU/GPU 同图竞争。
+                bitmap = captureBitmap.copy(Bitmap.Config.ARGB_8888, false);
                 blurredIsFast = true;
                 scheduleSettle(contentRoot);
             }
@@ -255,17 +262,18 @@ public final class GlassBackdrop {
         if (bitmap == null) {
             return;
         }
-        if (blurredBitmap == null
-            || blurredBitmap.getWidth() != bitmap.getWidth()
-            || blurredBitmap.getHeight() != bitmap.getHeight()) {
-            if (blurredBitmap != null) {
-                blurredBitmap.recycle();
+        if (blurWorking == null
+            || blurWorking.getWidth() != bitmap.getWidth()
+            || blurWorking.getHeight() != bitmap.getHeight()) {
+            if (blurWorking != null) {
+                blurWorking.recycle();
             }
-            blurredBitmap = Bitmap.createBitmap(bitmap.getWidth(), bitmap.getHeight(), Bitmap.Config.ARGB_8888);
+            blurWorking = Bitmap.createBitmap(bitmap.getWidth(), bitmap.getHeight(), Bitmap.Config.ARGB_8888);
         }
-        new Canvas(blurredBitmap).drawBitmap(bitmap, 0, 0, null);
+        new Canvas(blurWorking).drawBitmap(bitmap, 0, 0, null);
         int radius = Math.max(1, Math.round(8f * density / SCALE));
-        StackBlur.blur(blurredBitmap, radius);
+        StackBlur.blur(blurWorking, radius);
+        blurredBitmap = blurWorking.copy(Bitmap.Config.ARGB_8888, false);
     }
 
     /** 卡片默认配方（对齐 Catalog：lens(16dp, 32dp)，无染色、无模糊）。 */
@@ -318,10 +326,12 @@ public final class GlassBackdrop {
                 return contentShader; // 无 AGSL：实时玻璃底（无透镜）
             }
 
+            Object lensShader = lensShaders.get(view);
             if (lensShader == null) {
                 lensShader = Class.forName("android.graphics.RuntimeShader")
                     .getConstructor(String.class)
                     .newInstance(LiquidGlassShaders.LIQUID_GLASS);
+                lensShaders.put(view, lensShader);
             }
             Class<?> cls = lensShader.getClass();
             cls.getMethod("setInputShader", String.class, Shader.class).invoke(lensShader, "content", contentShader);
@@ -359,10 +369,12 @@ public final class GlassBackdrop {
             return null;
         }
         try {
+            Object highlightShader = highlightShaders.get(view);
             if (highlightShader == null) {
                 highlightShader = Class.forName("android.graphics.RuntimeShader")
                     .getConstructor(String.class)
                     .newInstance(LiquidGlassShaders.HIGHLIGHT);
+                highlightShaders.put(view, highlightShader);
             }
             Class<?> cls = highlightShader.getClass();
             cls.getMethod("setFloatUniform", String.class, Float.TYPE, Float.TYPE)

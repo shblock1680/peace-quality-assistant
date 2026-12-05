@@ -26,6 +26,11 @@ import com.kyant.backdrop.Backdrop
 import com.kyant.backdrop.catalog.components.LiquidButton
 import com.kyant.backdrop.catalog.components.LiquidSlider
 import com.kyant.backdrop.catalog.components.LiquidToggle
+import com.kyant.backdrop.drawBackdrop
+import com.kyant.backdrop.effects.blur
+import com.kyant.backdrop.effects.lens
+import com.kyant.backdrop.effects.vibrancy
+import com.kyant.shapes.RoundedRectangle
 import kotlinx.coroutines.delay
 
 /**
@@ -104,6 +109,7 @@ object LiquidViews {
         if (root is ComposeView) return
         try {
             when (root) {
+                is GlassCard -> attachCard(root, backdrop)
                 is GlassButton -> {
                     wrapButton(root, backdrop)
                     return
@@ -137,6 +143,43 @@ object LiquidViews {
     private fun allowEffectOverflow(parent: ViewGroup) {
         parent.clipChildren = false
         parent.clipToPadding = false
+    }
+
+    /** 卡片与按钮/底栏共用原版 Backdrop，不再运行旧 GlassBackdrop 整页抓帧。 */
+    private fun attachCard(card: GlassCard, backdrop: Backdrop) {
+        if (card.composeGlass || !ThemeUtil.isGlassStyle(card.context)) return
+        val cv = ComposeView(card.context)
+        cv.clipChildren = false
+        cv.clipToPadding = false
+        RealGlassNav.registerOverlay(cv)
+        card.addView(
+            cv,
+            0,
+            FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.MATCH_PARENT
+            )
+        )
+        cv.setContent {
+            val night = androidx.compose.foundation.isSystemInDarkTheme()
+            val containerColor = if (night) Color(0x66121212) else Color(0x99FAFAFA)
+            Box(
+                Modifier
+                    .fillMaxSize()
+                    .drawBackdrop(
+                        backdrop = backdrop,
+                        shape = { RoundedRectangle(20.dp) },
+                        onDrawBehind = { RealGlassNav.observeFrame(backdrop) },
+                        effects = {
+                            vibrancy()
+                            blur(8.dp.toPx())
+                            lens(16.dp.toPx(), 32.dp.toPx(), chromaticAberration = true)
+                        },
+                        onDrawSurface = { drawRect(containerColor) }
+                    )
+            )
+        }
+        card.setComposeGlass(true)
     }
 
     private fun wrapButton(button: GlassButton, backdrop: Backdrop) {
@@ -185,10 +228,17 @@ object LiquidViews {
                 Modifier.fillMaxSize().padding(8.dp),
                 contentAlignment = Alignment.Center
             ) {
+                // 首帧或后台恢复期间也保持可读的中性玻璃底，绝不短暂露出黑块。
+                val surface = if (androidx.compose.foundation.isSystemInDarkTheme()) {
+                    Color(0x66121212)
+                } else {
+                    Color(0x66FAFAFA)
+                }
                 LiquidButton(
                     onClick = { if (button.isEnabled) button.performClick() },
                     backdrop = backdrop,
-                    modifier = if (matchW) Modifier.fillMaxWidth() else Modifier
+                    modifier = if (matchW) Modifier.fillMaxWidth() else Modifier,
+                    surfaceColor = surface
                 ) {
                     // 透明文字只用于撑尺寸，避免文字被玻璃效果层二次光栅化发虚
                     BasicText(

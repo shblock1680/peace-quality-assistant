@@ -68,7 +68,9 @@ object RealGlassNav {
 
         private val frame = mutableIntStateOf(0)
         val revision: Int get() = frame.intValue
-        private var bitmap: Bitmap? = null
+        // CPU 抓帧与 GPU 显示必须使用不同 Bitmap。复用同一张图会让 RenderThread
+        // 在下一轮 Canvas 写入时仍读取它，部分设备上会出现黑块、彩边和竖杠。
+        private var captureBitmap: Bitmap? = null
         private var image: ImageBitmap? = null
         private val loc = IntArray(2)
         private var sx = 0
@@ -76,17 +78,25 @@ object RealGlassNav {
 
         override val isCoordinatesDependent: Boolean = true
 
+        /** 恢复前台或主题变化时丢弃旧帧；下一帧发布全新的只读快照。 */
+        fun invalidate() {
+            image = null
+            frame.intValue++
+        }
+
         fun capture() {
             val w = source.width
             val h = source.height
             if (w <= 0 || h <= 0) return
             val captureW = (w * CAPTURE_SCALE).toInt().coerceAtLeast(1)
             val captureH = (h * CAPTURE_SCALE).toInt().coerceAtLeast(1)
-            var bmp = bitmap
+            var bmp = captureBitmap
             if (bmp == null || bmp.width != captureW || bmp.height != captureH) {
                 bmp = Bitmap.createBitmap(captureW, captureH, Bitmap.Config.ARGB_8888)
-                bitmap = bmp
-                image = bmp.asImageBitmap()
+                captureBitmap = bmp
+            } else if (backgroundOnly && image != null) {
+                // 控件只采样纯底色/壁纸，内容不随滚动改变，无需反复抓帧。
+                return
             }
             val canvas = Canvas(bmp)
             canvas.drawColor(
@@ -123,25 +133,47 @@ object RealGlassNav {
                     GlassBackdrop.capturing = false
                 }
             }
-            image = bmp.asImageBitmap()
+            // 发布不可变快照，之后绝不再修改它；旧快照由 Compose/GPU 自行释放。
+            // 不能 recycle 旧图，因为 RenderThread 可能仍在使用上一帧。
+            image = bmp.copy(Bitmap.Config.ARGB_8888, false).asImageBitmap()
             frame.intValue++
         }
 
         private fun drawPageBackground(canvas: Canvas, w: Int, h: Int) {
             val context = source.context
-            if (ThemeUtil.hasWallpaper(context)) {
+            val night = ThemeUtil.isNight(context)
+            // 只有主页确实显示了 bgImage 时才采样壁纸；设置、AI、代理等页面
+            // 使用各自纯色背景，不能把一张不可见的壁纸折射进按钮。
+            val wallpaperView = source.findViewById<View>(R.id.bgImage)
+            if (wallpaperView != null && wallpaperView.visibility == View.VISIBLE
+                && ThemeUtil.hasWallpaper(context)
+            ) {
                 val wallpaper = ThemeUtil.cachedWallpaper(context, 900)
                 if (wallpaper != null) {
+                    // 与 activity_main.xml 的 ImageView.centerCrop 完全一致，禁止拉伸。
+                    val scale = maxOf(
+                        w.toFloat() / wallpaper.width,
+                        h.toFloat() / wallpaper.height
+                    )
+                    val drawW = wallpaper.width * scale
+                    val drawH = wallpaper.height * scale
                     canvas.drawBitmap(
                         wallpaper,
                         android.graphics.Rect(0, 0, wallpaper.width, wallpaper.height),
-                        android.graphics.RectF(0f, 0f, w.toFloat(), h.toFloat()),
+                        android.graphics.RectF(
+                            (w - drawW) / 2f,
+                            (h - drawH) / 2f,
+                            (w + drawW) / 2f,
+                            (h + drawH) / 2f
+                        ),
                         null
                     )
+                    // 与 MainActivity.applyWallpaper 相同的 69% 深浅色蒙版。
+                    canvas.drawColor(if (night) 0xB0000000.toInt() else 0xB0FFFFFF.toInt())
                     return
                 }
             }
-            var color = if (ThemeUtil.isNight(context)) 0xFF121212.toInt() else 0xFFEDEFF4.toInt()
+            var color = if (night) 0xFF121212.toInt() else 0xFFEDEFF4.toInt()
             val id = context.resources.getIdentifier("colorBackground", "attr", context.packageName)
             val value = android.util.TypedValue()
             if (id != 0 && context.theme.resolveAttribute(id, value, true)
@@ -222,7 +254,12 @@ object RealGlassNav {
             androidx.lifecycle.LifecycleEventObserver { _, event ->
                 when (event) {
                     androidx.lifecycle.Lifecycle.Event.ON_STOP -> env.paused = true
-                    androidx.lifecycle.Lifecycle.Event.ON_RESUME -> env.paused = false
+                    androidx.lifecycle.Lifecycle.Event.ON_RESUME -> {
+                        env.paused = false
+                        // 不显示后台前的陈旧采样；先给中性玻璃底，首帧就绪后再启用折射。
+                        env.backdrop.invalidate()
+                        env.controlBackdrop.invalidate()
+                    }
                     androidx.lifecycle.Lifecycle.Event.ON_DESTROY -> {
                         env.dead = true
                         envs.remove(activity)
