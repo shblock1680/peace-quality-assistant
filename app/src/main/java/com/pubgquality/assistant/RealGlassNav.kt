@@ -128,20 +128,45 @@ object RealGlassNav {
 
     private class Env(val backdrop: ViewBackdrop) {
         var captureStarted = false
+        var paused = false
+        var dead = false
     }
 
     private val envs = java.util.WeakHashMap<Activity, Env>()
 
     @JvmStatic
     fun attachBar(activity: Activity, content: FrameLayout, selected: Int) {
+        // 玻璃挂接任何问题都不能让 App 闪退：失败就退回普通界面
+        try {
+            attachBarInner(activity, content, selected)
+        } catch (t: Throwable) {
+        }
+    }
+
+    private fun attachBarInner(activity: Activity, content: FrameLayout, selected: Int) {
         val source = content.getChildAt(0) ?: return
         val env = envs.getOrPut(activity) { Env(ViewBackdrop(source)) }
         val backdrop = env.backdrop
 
+        // 后台 Activity 暂停抓帧，销毁时彻底停掉（避免多个页面同时抓帧拖垮内存/性能）
+        (activity as? androidx.lifecycle.LifecycleOwner)?.lifecycle?.addObserver(
+            androidx.lifecycle.LifecycleEventObserver { _, event ->
+                when (event) {
+                    androidx.lifecycle.Lifecycle.Event.ON_STOP -> env.paused = true
+                    androidx.lifecycle.Lifecycle.Event.ON_RESUME -> env.paused = false
+                    androidx.lifecycle.Lifecycle.Event.ON_DESTROY -> {
+                        env.dead = true
+                        envs.remove(activity)
+                    }
+                    else -> {}
+                }
+            }
+        )
+
         // 整页共享一个抓帧循环，底栏 / 按钮 / 开关共用同一份实时背景
         if (!env.captureStarted) {
             env.captureStarted = true
-            startCapture(content, backdrop)
+            startCapture(content, backdrop) { !env.paused && !env.dead }
         }
 
         val cv = ComposeView(activity)
@@ -172,6 +197,13 @@ object RealGlassNav {
     /** 弹窗使用：玻璃采样弹窗背后的 Activity 内容，卡片和按钮都是原版液态玻璃。 */
     @JvmStatic
     fun attachDialog(root: ViewGroup) {
+        try {
+            attachDialogInner(root)
+        } catch (t: Throwable) {
+        }
+    }
+
+    private fun attachDialogInner(root: ViewGroup) {
         val activity = root.context as? Activity
         val source = activity?.findViewById<FrameLayout>(android.R.id.content)?.getChildAt(0) ?: root
         val backdrop = ViewBackdrop(source)
@@ -229,15 +261,19 @@ object RealGlassNav {
         )
     }
 
-    private fun startCapture(target: View, backdrop: ViewBackdrop) {
+    private fun startCapture(target: View, backdrop: ViewBackdrop, active: () -> Boolean = { true }) {
         val choreo = Choreographer.getInstance()
         var last = 0L
         val callback = object : Choreographer.FrameCallback {
             override fun doFrame(frameTimeNanos: Long) {
                 if (!target.isAttachedToWindow) return
-                if (frameTimeNanos - last >= 33_000_000L) {
+                if (active() && frameTimeNanos - last >= 33_000_000L) {
                     last = frameTimeNanos
-                    backdrop.capture()
+                    try {
+                        backdrop.capture()
+                    } catch (t: Throwable) {
+                        // 抓帧失败只跳过这一帧，绝不让循环崩溃
+                    }
                 }
                 choreo.postFrameCallback(this)
             }

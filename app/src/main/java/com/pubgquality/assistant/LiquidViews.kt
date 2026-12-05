@@ -36,17 +36,23 @@ object LiquidViews {
 
     fun wrapTree(root: View, backdrop: Backdrop) {
         if (root is ComposeView) return
-        if (root is GlassButton) {
-            wrapButton(root, backdrop)
-            return
-        }
-        if (root is MaterialSwitch) {
-            wrapSwitch(root, backdrop)
-            return
-        }
-        if (root is Slider) {
-            wrapSlider(root, backdrop)
-            return
+        try {
+            when (root) {
+                is GlassButton -> {
+                    wrapButton(root, backdrop)
+                    return
+                }
+                is MaterialSwitch -> {
+                    wrapSwitch(root, backdrop)
+                    return
+                }
+                is Slider -> {
+                    wrapSlider(root, backdrop)
+                    return
+                }
+            }
+        } catch (t: Throwable) {
+            // 单个组件替换失败不影响其它组件和整页
         }
         if (root is ViewGroup) {
             // 先复制一份，包装过程会改子列表
