@@ -124,11 +124,16 @@ object RealGlassNav {
                         }
                     }
                 }
+                val saveCount = canvas.save()
                 try {
+                    // 直接调用 View.draw() 不会套用该 View 自身的滚动偏移；
+                    // 手动平移到当前视口，避免设置页底栏始终采样页面顶部。
+                    canvas.translate(-source.scrollX.toFloat(), -source.scrollY.toFloat())
                     source.draw(canvas)
                 } catch (t: Throwable) {
                     // 单个视图绘制失败不能中断抓帧循环
                 } finally {
+                    canvas.restoreToCount(saveCount)
                     for (v in hidden) v.visibility = View.VISIBLE
                     GlassBackdrop.capturing = false
                 }

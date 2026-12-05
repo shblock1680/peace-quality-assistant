@@ -801,3 +801,12 @@ versionCode: 163
 
 versionCode: 164
 已通过 assembleDebug / assembleDemo 和 APK 签名验证；在指定真机完成 USB 安装，并截图复查深色主页、深色设置页和浅色主页。
+
+## v16.4 — 设置页底栏实时折射修正
+
+- 修复设置页滚动后底栏仍折射页面顶部、残留旧色块的问题
+- 软件抓帧显式应用滚动容器当前 scrollX / scrollY，采样真实可见区域
+- 底栏随设置页连续滚动更新折射内容，主页底栏行为保持不变
+
+versionCode: 165
+已通过 assembleDebug / assembleDemo 和 APK v2 签名验证；在指定真机完成 USB 安装、冷启动、设置页连续滚动对比及主页返回截图复查。
