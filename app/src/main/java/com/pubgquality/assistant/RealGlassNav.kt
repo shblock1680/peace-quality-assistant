@@ -42,6 +42,7 @@ import com.kyant.backdrop.effects.colorControls
 import com.kyant.backdrop.effects.lens
 import com.kyant.backdrop.catalog.components.LiquidBottomTab
 import com.kyant.backdrop.catalog.components.LiquidBottomTabs
+import kotlinx.coroutines.launch
 
 /**
  * 把 Backdrop Catalog 原版的 LiquidBottomTabs 挂到 Activity 上。
@@ -236,15 +237,15 @@ object RealGlassNav {
     }
 
     @JvmStatic
-    fun attachBar(activity: Activity, content: FrameLayout, selected: Int) {
+    fun attachBar(activity: Activity, content: FrameLayout, selected: Int, fromTab: Int = -1) {
         // 玻璃挂接任何问题都不能让 App 闪退：失败就退回普通界面
         try {
-            attachBarInner(activity, content, selected)
+            attachBarInner(activity, content, selected, fromTab)
         } catch (t: Throwable) {
         }
     }
 
-    private fun attachBarInner(activity: Activity, content: FrameLayout, selected: Int) {
+    private fun attachBarInner(activity: Activity, content: FrameLayout, selected: Int, fromTab: Int) {
         val source = content.getChildAt(0) ?: return
         val env = envs.getOrPut(activity) {
             Env(
@@ -303,7 +304,7 @@ object RealGlassNav {
         content.addView(cv, params)
 
         cv.setContent {
-            GlassBarContent(activity, backdrop, selected)
+            GlassBarContent(activity, backdrop, selected, fromTab)
         }
 
         // 控件使用独立的纯背景 Backdrop，不再折射设置项和其他 UI
@@ -415,15 +416,60 @@ object RealGlassNav {
     }
 
     @Composable
-    private fun GlassBarContent(activity: Activity, backdrop: ViewBackdrop, selected: Int) {
-        var selectedTab by remember { mutableIntStateOf(selected) }
+    private fun GlassBarContent(
+        activity: Activity,
+        backdrop: ViewBackdrop,
+        selected: Int,
+        initialFromTab: Int
+    ) {
+        val hasInitialTransition = initialFromTab in 0 until 5 && initialFromTab != selected
+        var selectedTab by remember {
+            mutableIntStateOf(if (hasInitialTransition) initialFromTab else selected)
+        }
+        var initialAnimationPending by remember { mutableIntStateOf(if (hasInitialTransition) 1 else 0) }
+        var transitionSerial by remember { mutableIntStateOf(0) }
+        var programmaticTab by remember { mutableIntStateOf(-1) }
+        val animationScope = androidx.compose.runtime.rememberCoroutineScope()
+
+        fun animateFrom(from: Int) {
+            val serial = ++transitionSerial
+            programmaticTab = from
+            selectedTab = from
+            animationScope.launch {
+                // 让原库先提交来源索引，再切到目标索引，触发 DampedDragAnimation。
+                androidx.compose.runtime.withFrameNanos { }
+                androidx.compose.runtime.withFrameNanos { }
+                if (serial == transitionSerial) {
+                    programmaticTab = selected
+                    selectedTab = selected
+                }
+            }
+        }
+
+        if (hasInitialTransition) {
+            androidx.compose.runtime.LaunchedEffect(activity, selected, initialFromTab) {
+                androidx.compose.runtime.withFrameNanos { }
+                androidx.compose.runtime.withFrameNanos { }
+                programmaticTab = selected
+                selectedTab = selected
+                initialAnimationPending = 0
+            }
+        }
+
         // Activity 被 REORDER_TO_FRONT / CLEAR_TOP 复用时，Compose 状态也会保留。
-        // 每次恢复页面都按真实页面校准备选胶囊，避免首页内容配浏览器选中态。
+        // 复用页同样消费来源 tab，避免只有首次创建页面时才有胶囊过场。
         androidx.compose.runtime.DisposableEffect(activity, selected) {
             val owner = activity as androidx.lifecycle.LifecycleOwner
             val observer = androidx.lifecycle.LifecycleEventObserver { _, event ->
                 if (event == androidx.lifecycle.Lifecycle.Event.ON_RESUME) {
-                    selectedTab = selected
+                    GlassNav.onGlassBarResumed(selected)
+                    val from = GlassNav.consumePendingFromTab()
+                    if (from in 0 until 5 && from != selected) {
+                        initialAnimationPending = 0
+                        animateFrom(from)
+                    } else if (initialAnimationPending == 0) {
+                        selectedTab = selected
+                    }
                 }
             }
             owner.lifecycle.addObserver(observer)
@@ -442,7 +488,10 @@ object RealGlassNav {
         LiquidBottomTabs(
             selectedTabIndex = { selectedTab },
             onTabSelected = { index ->
-                if (index != selected) {
+                if (programmaticTab == index) {
+                    // 来源/目标索引仅用于播放过场，不能再触发一次页面导航。
+                    programmaticTab = -1
+                } else if (index != selected) {
                     GlassNav.openTab(activity, index)
                 }
             },

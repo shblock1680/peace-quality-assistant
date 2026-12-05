@@ -51,7 +51,20 @@ public final class GlassNav {
         }
 
         // 底栏改用 Backdrop Catalog 原版 LiquidBottomTabs（原库渲染）
-        RealGlassNav.attachBar(activity, content, selected);
+        int fromTab = consumePendingFromTab();
+        lastTab = selected;
+        RealGlassNav.attachBar(activity, content, selected, fromTab);
+    }
+
+    /** 新页面创建时消费一次来源 tab；复用页面则在 onResume 中消费。 */
+    public static int consumePendingFromTab() {
+        int from = pendingFromTab;
+        pendingFromTab = -1;
+        return from;
+    }
+
+    public static void onGlassBarResumed(int selected) {
+        lastTab = selected;
     }
 
     private static View findScroll(View root) {
@@ -120,6 +133,8 @@ public final class GlassNav {
 
     private static void open(Activity activity, int index, boolean forward, boolean withOffset,
                              boolean animateExit) {
+        lastTab = tabFor(activity);
+        pendingFromTab = lastTab;
         switch (index) {
             case TAB_BROWSER:
                 go(activity, BrowserActivity.class, forward, withOffset, animateExit);
@@ -138,6 +153,14 @@ public final class GlassNav {
                 goHome(activity, animateExit, withOffset);
                 break;
         }
+    }
+
+    private static int tabFor(Activity activity) {
+        if (activity instanceof BrowserActivity) return TAB_BROWSER;
+        if (activity instanceof ChatActivity) return TAB_AI;
+        if (activity instanceof SettingsActivity) return TAB_SETTINGS;
+        if (activity instanceof ProxyActivity) return TAB_PROXY;
+        return TAB_HOME;
     }
 
     private static void go(Activity activity, Class<?> target, boolean forward, boolean withOffset,
