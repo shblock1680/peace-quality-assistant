@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <item name="miuixNavRoot" type="id" />
+    <item name="miuixTabAi" type="id" />
+    <item name="miuixTabBrowser" type="id" />
+    <item name="miuixTabProxy" type="id" />
+    <item name="miuixTabSettings" type="id" />
+</resources>

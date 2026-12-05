@@ -153,7 +153,7 @@ public class MainActivity extends AppCompatActivity {
     protected void onCreate(Bundle savedInstanceState) {
         appliedTheme = ThemeUtil.themeRes(this);
         setTheme(appliedTheme);
-        if (!ThemeUtil.isClassicStyle(this)) {
+        if (ThemeUtil.isGlassStyle(this)) {
             DynamicColors.applyToActivityIfAvailable(this);
         }
         super.onCreate(savedInstanceState);
@@ -195,24 +195,15 @@ public class MainActivity extends AppCompatActivity {
         btnSettings = findViewById(R.id.btnSettings);
         boolean glass = ThemeUtil.isGlassStyle(this);
         if (btnColumn != null) {
-            btnColumn.setVisibility(glass ? View.GONE : View.VISIBLE);
+            btnColumn.setVisibility(View.GONE);
         }
         android.view.View btnProxyTop = findViewById(R.id.btnProxyTop);
         if (btnProxyTop != null) {
-            btnProxyTop.setVisibility(glass ? View.GONE : View.VISIBLE);
-            btnProxyTop.setOnClickListener(v -> startActivity(new android.content.Intent(this, ProxyActivity.class)));
+            btnProxyTop.setVisibility(View.GONE);
         }
         if (btnSettings != null) {
-            btnSettings.setVisibility(glass ? View.GONE : View.VISIBLE);
-            btnSettings.setOnClickListener(v -> startActivity(new Intent(this, SettingsActivity.class)));
+            btnSettings.setVisibility(View.GONE);
         }
-        if (btnChat != null) {
-            btnChat.setOnClickListener(v -> openChat());
-        }
-        if (btnBrowser != null) {
-            btnBrowser.setOnClickListener(v -> startActivity(new Intent(this, BrowserActivity.class)));
-        }
-        StyleKit.applyMainNavigation(this);
         GlassNav.attach(this, GlassNav.TAB_HOME);
         SwipePager.install(this, GlassNav.TAB_HOME);
 
@@ -361,23 +352,23 @@ public class MainActivity extends AppCompatActivity {
         new TourStep(R.id.tabProxy, "代理 / VPN",
             "粘贴订阅链接或直接扫码导入，选节点时能看到延迟颜色（绿<200ms、蓝<500ms、红更慢），然后开启全局 VPN。"),
         new TourStep(R.id.tabSettings, "设置",
-            "界面风格（液态玻璃 / 安卓 / 小米）、主题色、壁纸、AI 接口、下载管理、检查更新都在这里。"),
+            "界面风格（液态玻璃 / 小米）、主题色、壁纸、AI 接口、下载管理、检查更新都在这里。"),
     };
 
-    /** 安卓 / 小米风格：顶部按钮导航。 */
+    /** 小米风格：固定普通底栏导航。 */
     private static final TourStep[] TOUR_HEADER = {
-        new TourStep(R.id.btnChat, "AI 入口",
-            "左上角「AI」是对话入口：配好 API Key 后可以聊天，支持纯聊天 / Agent 两种工作区。"),
-        new TourStep(R.id.btnBrowser, "内置浏览器",
-            "「浏览器」可以搜索网页、下载文件，主界面的 GitHub 地址也会用它打开。"),
+        new TourStep(R.id.miuixTabAi, "AI 入口",
+            "底部「AI」是对话入口：配好 API Key 后可以聊天，支持纯聊天 / Agent 两种工作区。"),
+        new TourStep(R.id.miuixTabBrowser, "内置浏览器",
+            "底部「浏览器」可以搜索网页、下载文件，主界面的 GitHub 地址也会用它打开。"),
         new TourStep(R.id.btnPermission, "第一步：拿权限",
             "请求 Shizuku 权限（或 root）才能写游戏配置，没有 Shizuku 可以点“查看教程”。"),
         new TourStep(R.id.btnApplyUnlock, "提升画质 / 帧率",
             "一键写入画质与帧率配置，写前请完全退出游戏；“自定义编辑”可以手动改参数。"),
-        new TourStep(R.id.btnProxyTop, "代理 / VPN",
-            "右上角「代理」进入订阅和节点页：支持扫码导入、延迟颜色，选好节点后开启全局 VPN。"),
-        new TourStep(R.id.btnSettings, "设置",
-            "「设置」里有界面风格、主题色、壁纸、AI 接口、下载管理、检查更新和重看新手引导。"),
+        new TourStep(R.id.miuixTabProxy, "代理 / VPN",
+            "底部「代理」进入订阅和节点页：支持扫码导入、延迟颜色，选好节点后开启全局 VPN。"),
+        new TourStep(R.id.miuixTabSettings, "设置",
+            "底部「设置」里有界面风格、主题色、壁纸、AI 接口、下载管理、检查更新和重看新手引导。"),
     };
 
     private static TourStep[] tourStepsFor(android.content.Context context) {

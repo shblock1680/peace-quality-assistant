@@ -25,6 +25,7 @@ public final class GlassNav {
 
     public static void attach(Activity activity, int selected) {
         if (!ThemeUtil.isGlassStyle(activity)) {
+            MiuixNav.attach(activity, selected);
             return;
         }
         FrameLayout content = activity.findViewById(android.R.id.content);

@@ -51,8 +51,8 @@ public class GlassButton extends MaterialButton {
         setAllCaps(false);
         build();
         if (material) {
-            materialPaint.setColor(accentColor());
-            enabledTextColor = resolveAttr("colorOnPrimary", 0xFFFFFFFF);
+            materialPaint.setColor(StyleKit.surfaceVariant(context));
+            enabledTextColor = StyleKit.onSurface(context);
             setTextColor(enabledTextColor);
         }
         // MaterialButton 默认文字色是 colorOnPrimary（白），在浅色玻璃上不可见；只在仍是默认色时才改
@@ -75,6 +75,17 @@ public class GlassButton extends MaterialButton {
             case "red": return 0xFFFF6B6B;
             default: return 0xFFFFB74D;
         }
+    }
+
+    private int materialCorner = 16;
+
+    /** 非玻璃模式使用 Miuix 的容器、文字和圆角，不再走玻璃或动态材质绘制。 */
+    public void applyMiuixStyle(int backgroundColor, int textColor, float cornerDp) {
+        materialCorner = Math.round(cornerDp);
+        materialPaint.setColor(backgroundColor);
+        enabledTextColor = textColor;
+        setTextColor(textColor);
+        invalidate();
     }
 
     private int resolveAttr(String name, int fallback) {
@@ -175,7 +186,7 @@ public class GlassButton extends MaterialButton {
             return;
         }
         if (material) {
-            float r = classic ? dp(14) : Math.min(getHeight(), getWidth()) / 2f;
+            float r = dp(materialCorner);
             canvas.drawRoundRect(rect, r, r, materialPaint);
             super.onDraw(canvas);
             return;

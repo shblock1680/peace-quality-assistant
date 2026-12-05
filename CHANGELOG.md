@@ -873,3 +873,16 @@ versionCode: 170
 
 versionCode: 171
 正式版与演示版均通过 assembleDebug / assembleDemo、APK v2 签名和 ZIP 完整性检查，并已通过 USB 安装。真机检查了液态玻璃主页按钮（演示样例）、浏览器、AI、代理、设置，以及安卓／小米主页与设置；正式版实际游戏扫描因 Shizuku 服务未启动而未覆盖。测试后已恢复原来的液态玻璃、深色、蓝色偏好。
+
+
+
+## v17.1 — 重构小米风格与固定底栏
+
+- 删除“安卓风格”入口，只保留液态玻璃和小米风格；旧 android 偏好自动迁移到 classic，避免老用户设置失效
+- 非玻璃界面按 KernelSU Style UIKit 的 Miuix 结构重做：独立深浅色画布、surfaceContainer 卡片、secondaryVariant 按钮与输入容器、分组设置列表、开关、弹窗和 AI 气泡
+- AI、浏览器、代理、设置四个入口放入固定普通 Miuix 底栏；64dp 项目、26dp 图标、12sp 文本，无玻璃、模糊或选中胶囊
+- 滚动页面、浏览器网页和 AI 输入区预留底栏空间；主页旧顶部四键与新手引导同步迁移到底栏
+- 液态玻璃继续独立使用 Backdrop Catalog，不混入小米主题参数
+
+versionCode: 172
+正式版与演示版均通过 assembleDebug / assembleDemo、APK v2 签名和 ZIP 完整性检查。正式版 SHA-256：ba894d9ca177e451f1d92b37e734b355302aecabe696cc58b2222d59a49c4883。发布时未检测到 USB 设备，未完成真机安装、模板截图对照及深浅色逐页交互验证。

@@ -67,14 +67,11 @@ public class GlassCard extends FrameLayout {
         dispMagenta.setColor(0x33FF4FD8);
         material = !ThemeUtil.isGlassStyle(context);
         if (material) {
-            corner = ThemeUtil.isClassicStyle(context) ? dp(20) : dp(16);
-            int surface = resolve("colorSurface", 0xFFF7F7FA);
-            // 安卓风格 90% 不透明；经典风格保持完全不透明
-            int cardAlpha = ThemeUtil.isClassicStyle(context) ? 255 : Math.round(255f * 0.9f);
-            materialPaint.setColor((surface & 0x00FFFFFF) | (cardAlpha << 24));
+            corner = dp(16);
+            materialPaint.setColor(StyleKit.surface(context));
             materialStroke.setStyle(Paint.Style.STROKE);
-            materialStroke.setStrokeWidth(dp(1));
-            materialStroke.setColor(resolve("colorOutlineVariant", 0xFFD5D8DE));
+            materialStroke.setStrokeWidth(0);
+            materialStroke.setColor(android.graphics.Color.TRANSPARENT);
         }
         buildPaints();
     }
@@ -88,8 +85,26 @@ public class GlassCard extends FrameLayout {
         materialStroke.setColor(strokeColor);
         setClipToOutline(false);
         path.reset();
-        path.addRoundRect(rect, corner, corner, Path.Direction.CW);
+        rebuildMaterialPath();
         invalidate();
+    }
+
+    /** 连续曲率的 Miuix 圆角轮廓，避免普通圆角卡片仍有 Material 观感。 */
+    private void rebuildMaterialPath() {
+        float r = Math.min(corner, Math.min(rect.width(), rect.height()) / 2f);
+        float k = r * 0.55f;
+        path.moveTo(rect.left + r, rect.top);
+        path.lineTo(rect.right - r, rect.top);
+        path.cubicTo(rect.right - k, rect.top, rect.right, rect.top + k, rect.right, rect.top + r);
+        path.lineTo(rect.right, rect.bottom - r);
+        path.cubicTo(rect.right, rect.bottom - k, rect.right - k, rect.bottom,
+            rect.right - r, rect.bottom);
+        path.lineTo(rect.left + r, rect.bottom);
+        path.cubicTo(rect.left + k, rect.bottom, rect.left, rect.bottom - k,
+            rect.left, rect.bottom - r);
+        path.lineTo(rect.left, rect.top + r);
+        path.cubicTo(rect.left, rect.top + k, rect.left + k, rect.top, rect.left + r, rect.top);
+        path.close();
     }
 
     private float dp(float v) {
@@ -130,7 +145,7 @@ public class GlassCard extends FrameLayout {
         super.onSizeChanged(w, h, oldw, oldh);
         rect.set(0, 0, w, h);
         path.reset();
-        path.addRoundRect(rect, corner, corner, Path.Direction.CW);
+        rebuildMaterialPath();
         sheen.setShader(new LinearGradient(0, 0, w, h,
             new int[]{night ? 0x40FFFFFF : 0x66FFFFFF, 0x00FFFFFF, 0x00FFFFFF},
             new float[]{0f, 0.35f, 1f}, Shader.TileMode.CLAMP));
@@ -189,8 +204,8 @@ public class GlassCard extends FrameLayout {
             return;
         }
         if (material) {
-            canvas.drawRoundRect(rect, corner, corner, materialPaint);
-            canvas.drawRoundRect(rect, corner, corner, materialStroke);
+            canvas.drawPath(path, materialPaint);
+            canvas.drawPath(path, materialStroke);
             super.onDraw(canvas);
             return;
         }

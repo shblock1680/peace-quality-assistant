@@ -93,7 +93,6 @@ public class SettingsActivity extends AppCompatActivity {
             boolean glass = ThemeUtil.isGlassStyle(this);
             findViewById(R.id.cardAppearance).setVisibility(View.VISIBLE);
             findViewById(R.id.btnStyleGlass).setOnClickListener(v -> applyStyle("glass"));
-            findViewById(R.id.btnStyleAndroid).setOnClickListener(v -> applyStyle("android"));
             findViewById(R.id.btnStyleClassic).setOnClickListener(v -> applyStyle("classic"));
             android.view.View proxyEntry = findViewById(R.id.cardProxyEntry);
             if (proxyEntry != null) {
@@ -376,8 +375,7 @@ public class SettingsActivity extends AppCompatActivity {
     private void applyStyle(String style) {
         UpdateChecker.setCurrentActivity(this);
         ThemeUtil.setStyle(this, style);
-        String label = "glass".equals(style) ? "液态玻璃"
-            : ("classic".equals(style) ? "小米风格" : "安卓风格");
+        String label = "glass".equals(style) ? "液态玻璃" : "小米风格";
         toast("已切换为" + label);
         recreate();
         startActivity(new Intent(this, MainActivity.class)

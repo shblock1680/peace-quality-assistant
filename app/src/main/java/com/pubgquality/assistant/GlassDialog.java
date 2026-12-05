@@ -61,6 +61,7 @@ public final class GlassDialog {
         GlassButton cancel = new GlassButton(context);
         cancel.setText("取消");
         cancel.setAllCaps(false);
+        StyleKit.styleDialogButton(context, cancel, false);
         cancel.setOnClickListener(v -> dialog.dismiss());
         LinearLayout.LayoutParams lp1 = new LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
@@ -70,6 +71,7 @@ public final class GlassDialog {
         GlassButton ok = new GlassButton(context);
         ok.setText(positive);
         ok.setAllCaps(false);
+        StyleKit.styleDialogButton(context, ok, true);
         ok.setOnClickListener(v -> {
             dialog.dismiss();
             onPositive.run();
@@ -162,6 +164,7 @@ public final class GlassDialog {
         GlassButton ok = new GlassButton(context);
         ok.setText(positive);
         ok.setAllCaps(false);
+        StyleKit.styleDialogButton(context, ok, true);
         ok.setOnClickListener(v -> {
             dialog.dismiss();
             if (onPositive != null) {
@@ -288,6 +291,7 @@ public final class GlassDialog {
         GlassButton cancel = new GlassButton(context);
         cancel.setText("取消");
         cancel.setAllCaps(false);
+        StyleKit.styleDialogButton(context, cancel, false);
         cancel.setOnClickListener(v -> dialog.dismiss());
         actions.addView(cancel, new LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
@@ -364,6 +368,7 @@ public final class GlassDialog {
         GlassButton cancel = new GlassButton(context);
         cancel.setText("取消");
         cancel.setAllCaps(false);
+        StyleKit.styleDialogButton(context, cancel, false);
         cancel.setOnClickListener(v -> dialog.dismiss());
         LinearLayout.LayoutParams lp1 = new LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
@@ -373,6 +378,7 @@ public final class GlassDialog {
         GlassButton ok = new GlassButton(context);
         ok.setText(positive);
         ok.setAllCaps(false);
+        StyleKit.styleDialogButton(context, ok, true);
         ok.setOnClickListener(v -> {
             String text = editor.getText().toString();
             dialog.dismiss();

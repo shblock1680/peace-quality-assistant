@@ -21,7 +21,7 @@ public class ProxyActivity extends AppCompatActivity {
     protected void onCreate(Bundle savedInstanceState) {
         setTheme(ThemeUtil.themeRes(this));
         super.onCreate(savedInstanceState);
-        if (!ThemeUtil.isClassicStyle(this)) {
+        if (ThemeUtil.isGlassStyle(this)) {
             DynamicColors.applyToActivityIfAvailable(this);
         }
         setContentView(R.layout.activity_proxy);

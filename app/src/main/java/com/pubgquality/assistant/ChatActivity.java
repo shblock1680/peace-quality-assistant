@@ -625,10 +625,19 @@ public class ChatActivity extends AppCompatActivity {
         bubble.setText(text);
         bubble.setTextSize(14);
         bubble.setTextIsSelectable(true);
-        bubble.setTextColor(user
-            ? themeColor("colorOnPrimary", 0xFF0E1218)
-            : themeColor("colorOnSurface", 0xFFE9EDF1));
-        bubble.setBackgroundResource(user ? R.drawable.bubble_user : R.drawable.bubble_ai);
+        bubble.setTextColor(user ? StyleKit.onPrimary(this) : StyleKit.onSurface(this));
+        if (ThemeUtil.isGlassStyle(this)) {
+            bubble.setTextColor(user
+                ? themeColor("colorOnPrimary", 0xFF0E1218)
+                : themeColor("colorOnSurface", 0xFFE9EDF1));
+            bubble.setBackgroundResource(user ? R.drawable.bubble_user : R.drawable.bubble_ai);
+        } else {
+            android.graphics.drawable.GradientDrawable background =
+                new android.graphics.drawable.GradientDrawable();
+            background.setColor(user ? StyleKit.primary(this) : StyleKit.surfaceVariant(this));
+            background.setCornerRadius(dp(16));
+            bubble.setBackground(background);
+        }
         int px = dp(12);
         bubble.setPadding(px, dp(8), px, dp(8));
 

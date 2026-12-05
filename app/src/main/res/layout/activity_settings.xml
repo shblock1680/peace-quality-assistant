@@ -157,7 +157,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="4dp"
-                    android:text="液态玻璃：底部玻璃栏导航；安卓风格：Material 组件；小米风格：Miuix 组件"
+                    android:text="液态玻璃：玻璃底栏与折射组件；小米风格：Miuix 分组列表与普通固定底栏"
                     android:textAppearance="@style/MetaText" />
 
                 <LinearLayout
@@ -178,18 +178,6 @@
                         android:textSize="12sp" />
 
                     <com.pubgquality.assistant.GlassButton
-                        android:id="@+id/btnStyleAndroid"
-                        android:layout_width="0dp"
-                        android:layout_height="48dp"
-                        android:layout_marginStart="10dp"
-                        android:layout_weight="1"
-                        android:maxLines="1"
-                        android:paddingStart="0dp"
-                        android:paddingEnd="0dp"
-                        android:text="安卓风格"
-                        android:textSize="12sp" />
-
-                    <com.pubgquality.assistant.GlassButton
                         android:id="@+id/btnStyleClassic"
                         android:layout_width="0dp"
                         android:layout_height="48dp"
@@ -198,7 +186,7 @@
                         android:maxLines="1"
                         android:paddingStart="0dp"
                         android:paddingEnd="0dp"
-                        android:text="小米"
+                        android:text="小米风格"
                         android:textSize="12sp" />
                 </LinearLayout>
 
