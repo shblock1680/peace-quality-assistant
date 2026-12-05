@@ -402,7 +402,7 @@ object RealGlassNav {
             selectedTabIndex = { selectedTab },
             onTabSelected = { index ->
                 if (index != selected) {
-                    GlassNav.open(activity, index, index > selected, true)
+                    GlassNav.openTab(activity, index)
                 }
             },
             backdrop = backdrop,

@@ -109,6 +109,11 @@ public final class GlassNav {
         open(activity, index, true, true);
     }
 
+    /** 底栏点击使用短淡入，不做整页方向平移；方向平移只留给跟手滑动。 */
+    public static void openTab(Activity activity, int index) {
+        open(activity, index, true, false, false);
+    }
+
     public static void open(Activity activity, int index, boolean forward, boolean withOffset) {
         open(activity, index, forward, withOffset, true);
     }
@@ -130,7 +135,7 @@ public final class GlassNav {
                 break;
             case TAB_HOME:
             default:
-                goHome(activity, animateExit);
+                goHome(activity, animateExit, withOffset);
                 break;
         }
     }
@@ -152,19 +157,21 @@ public final class GlassNav {
                 forward ? (float) width : (float) -width, animateExit);
         }
         activity.startActivity(intent);
-        activity.overridePendingTransition(0, 0);
+        activity.overridePendingTransition(withOffset ? 0 : R.anim.nav_fade_in, 0);
     }
 
-    private static void goHome(Activity activity, boolean animateExit) {
+    private static void goHome(Activity activity, boolean animateExit, boolean withOffset) {
         if (activity instanceof MainActivity) {
             return;
         }
         Intent intent = new Intent(activity, MainActivity.class);
         intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
-        SwipePager.setPendingOffset(activity, MainActivity.class,
-            (float) -activity.getResources().getDisplayMetrics().widthPixels, animateExit);
+        if (withOffset) {
+            SwipePager.setPendingOffset(activity, MainActivity.class,
+                (float) -activity.getResources().getDisplayMetrics().widthPixels, animateExit);
+        }
         activity.startActivity(intent);
         activity.finish();
-        activity.overridePendingTransition(0, 0);
+        activity.overridePendingTransition(withOffset ? 0 : R.anim.nav_fade_in, 0);
     }
 }
