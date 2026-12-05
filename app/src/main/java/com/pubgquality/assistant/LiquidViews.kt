@@ -161,7 +161,7 @@ object LiquidViews {
             )
         )
         cv.setContent {
-            val night = androidx.compose.foundation.isSystemInDarkTheme()
+            val night = ThemeUtil.isNight(card.context)
             val containerColor = if (night) Color(0x66121212) else Color(0x99FAFAFA)
             Box(
                 Modifier
@@ -229,7 +229,7 @@ object LiquidViews {
                 contentAlignment = Alignment.Center
             ) {
                 // 首帧或后台恢复期间也保持可读的中性玻璃底，绝不短暂露出黑块。
-                val surface = if (androidx.compose.foundation.isSystemInDarkTheme()) {
+                val surface = if (ThemeUtil.isNight(context)) {
                     Color(0x66121212)
                 } else {
                     Color(0x66FAFAFA)
@@ -310,7 +310,8 @@ object LiquidViews {
                         checked.value = value
                         if (switch.isChecked != value) switch.isChecked = value
                     },
-                    backdrop = backdrop
+                    backdrop = backdrop,
+                    isLightTheme = !ThemeUtil.isNight(context)
                 )
             }
         }
@@ -365,7 +366,8 @@ object LiquidViews {
                     valueRange = slider.valueFrom..slider.valueTo,
                     visibilityThreshold = 0.001f,
                     backdrop = backdrop,
-                    modifier = Modifier.fillMaxWidth()
+                    modifier = Modifier.fillMaxWidth(),
+                    isLightTheme = !ThemeUtil.isNight(context)
                 )
             }
         }

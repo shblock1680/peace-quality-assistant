@@ -339,7 +339,7 @@ object RealGlassNav {
             }
         }
         glassCv.setContent {
-            DialogGlass(backdrop)
+            DialogGlass(backdrop, !ThemeUtil.isNight(root.context))
         }
 
         LiquidViews.wrapTree(root, backdrop)
@@ -347,8 +347,7 @@ object RealGlassNav {
 
     /** 原版 DialogContent 的卡片配方：colorControls + blur + lens(24,48,depth) + Plain 高光。 */
     @Composable
-    private fun DialogGlass(backdrop: ViewBackdrop) {
-        val isLightTheme = !isSystemInDarkTheme()
+    private fun DialogGlass(backdrop: ViewBackdrop, isLightTheme: Boolean) {
         val containerColor =
             if (isLightTheme) Color(0xFFFAFAFA).copy(0.6f)
             else Color(0xFF121212).copy(0.4f)
@@ -425,7 +424,7 @@ object RealGlassNav {
             owner.lifecycle.addObserver(observer)
             onDispose { owner.lifecycle.removeObserver(observer) }
         }
-        val contentColor = if (!isSystemInDarkTheme()) Color.Black else Color.White
+        val contentColor = if (ThemeUtil.isNight(activity)) Color.White else Color.Black
         val labels = listOf("首页", "浏览器", "AI", "设置", "代理")
         val icons = listOf(
             R.drawable.ic_tab_home,
@@ -443,7 +442,8 @@ object RealGlassNav {
                 }
             },
             backdrop = backdrop,
-            tabsCount = 5
+            tabsCount = 5,
+            isLightTheme = !ThemeUtil.isNight(activity)
         ) {
             repeat(5) { index ->
                 LiquidBottomTab({ selectedTab = index }) {
