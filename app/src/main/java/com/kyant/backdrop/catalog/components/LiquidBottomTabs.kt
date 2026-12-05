@@ -166,6 +166,7 @@ fun LiquidBottomTabs(
                 .drawBackdrop(
                     backdrop = backdrop,
                     shape = { Capsule() },
+                    onDrawBehind = { com.pubgquality.assistant.RealGlassNav.observeFrame(backdrop) },
                     effects = {
                         vibrancy()
                         blur(8f.dp.toPx())
@@ -203,6 +204,7 @@ fun LiquidBottomTabs(
                     .drawBackdrop(
                         backdrop = backdrop,
                         shape = { Capsule() },
+                    onDrawBehind = { com.pubgquality.assistant.RealGlassNav.observeFrame(backdrop) },
                         effects = {
                             val progress = dampedDragAnimation.pressProgress
                             vibrancy()
@@ -241,6 +243,7 @@ fun LiquidBottomTabs(
                 .drawBackdrop(
                     backdrop = rememberCombinedBackdrop(backdrop, tabsBackdrop),
                     shape = { Capsule() },
+                    onDrawBehind = { com.pubgquality.assistant.RealGlassNav.observeFrame(backdrop) },
                     effects = {
                         val progress = dampedDragAnimation.pressProgress
                         lens(

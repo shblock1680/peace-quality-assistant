@@ -55,6 +55,7 @@ fun LiquidButton(
             .drawBackdrop(
                 backdrop = backdrop,
                 shape = { Capsule() },
+                    onDrawBehind = { com.pubgquality.assistant.RealGlassNav.observeFrame(backdrop) },
                 effects = {
                     vibrancy()
                     blur(2f.dp.toPx())

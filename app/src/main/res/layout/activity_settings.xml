@@ -539,7 +539,7 @@
                     android:layout_marginTop="10dp"
                     android:text="重看新手引导"
                     android:textColor="?attr/colorOnSurface" />
-            </LinearLayout>
+
                 <com.pubgquality.assistant.GlassButton
                     android:id="@+id/btnClearChats"
                     android:layout_width="match_parent"
@@ -547,12 +547,14 @@
                     android:layout_marginTop="8dp"
                     android:text="清除全部聊天记录"
                     android:textColor="@color/danger" />
+
                 <TextView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="12dp"
                     android:text="作者：shblock1680"
                     android:textAppearance="@style/MetaText" />
+            </LinearLayout>
 
         </com.pubgquality.assistant.GlassCard>
 

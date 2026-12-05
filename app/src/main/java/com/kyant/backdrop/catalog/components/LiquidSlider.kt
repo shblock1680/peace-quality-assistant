@@ -164,6 +164,7 @@ fun LiquidSlider(
                         }
                     ),
                     shape = { Capsule() },
+                    onDrawBehind = { com.pubgquality.assistant.RealGlassNav.observeFrame(backdrop) },
                     effects = {
                         val progress = dampedDragAnimation.pressProgress
                         blur(8f.dp.toPx() * (1f - progress))

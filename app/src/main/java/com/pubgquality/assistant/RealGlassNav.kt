@@ -56,10 +56,18 @@ object RealGlassNav {
         synchronized(overlays) { overlays[v] = true }
     }
 
-    /** 把现有 View 内容作为原库 Backdrop：玻璃直接采样真实界面，逐帧更新。 */
-    class ViewBackdrop(private val source: View) : Backdrop {
+    /** 把现有 View 内容作为原库 Backdrop：底栏采样真实界面，控件可只采样纯背景。 */
+    class ViewBackdrop(
+        private val source: View,
+        private val backgroundOnly: Boolean = false
+    ) : Backdrop {
+
+        private companion object {
+            const val CAPTURE_SCALE = 0.5f
+        }
 
         private val frame = mutableIntStateOf(0)
+        val revision: Int get() = frame.intValue
         private var bitmap: Bitmap? = null
         private var image: ImageBitmap? = null
         private val loc = IntArray(2)
@@ -72,9 +80,11 @@ object RealGlassNav {
             val w = source.width
             val h = source.height
             if (w <= 0 || h <= 0) return
+            val captureW = (w * CAPTURE_SCALE).toInt().coerceAtLeast(1)
+            val captureH = (h * CAPTURE_SCALE).toInt().coerceAtLeast(1)
             var bmp = bitmap
-            if (bmp == null || bmp.width != w || bmp.height != h) {
-                bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+            if (bmp == null || bmp.width != captureW || bmp.height != captureH) {
+                bmp = Bitmap.createBitmap(captureW, captureH, Bitmap.Config.ARGB_8888)
                 bitmap = bmp
                 image = bmp.asImageBitmap()
             }
@@ -83,32 +93,64 @@ object RealGlassNav {
                 if (ThemeUtil.isNight(source.context)) android.graphics.Color.BLACK
                 else android.graphics.Color.WHITE
             )
+            canvas.scale(CAPTURE_SCALE, CAPTURE_SCALE)
             source.getLocationOnScreen(loc)
             sx = loc[0]
             sy = loc[1]
-            GlassBackdrop.capturing = true
-            // INVISIBLE 才会在 ViewGroup 绘制时彻底跳过；alpha=0 某些路径仍会执行 draw，
-            // Compose 覆盖层画进软件画布可能抛异常，把抓帧循环打死（玻璃定格成旧帧）
-            val hidden = ArrayList<View>()
-            synchronized(overlays) {
-                for (v in overlays.keys) {
-                    if (v.isAttachedToWindow && v.visibility == View.VISIBLE) {
-                        v.visibility = View.INVISIBLE
-                        hidden.add(v)
+
+            if (backgroundOnly) {
+                // 按钮/开关/滑块只折射页面底色或壁纸，绝不把设置项文字、
+                // 彩色圆点和其他卡片画进背景帧，从采样源头消除“乱折射”。
+                drawPageBackground(canvas, w, h)
+            } else {
+                GlassBackdrop.capturing = true
+                // 底栏仍采样真实滚动内容；抓帧时隐藏玻璃覆盖层，避免反馈旧帧。
+                val hidden = ArrayList<View>()
+                synchronized(overlays) {
+                    for (v in overlays.keys) {
+                        if (v.isAttachedToWindow && v.visibility == View.VISIBLE) {
+                            v.visibility = View.INVISIBLE
+                            hidden.add(v)
+                        }
                     }
                 }
+                try {
+                    source.draw(canvas)
+                } catch (t: Throwable) {
+                    // 单个视图绘制失败不能中断抓帧循环
+                } finally {
+                    for (v in hidden) v.visibility = View.VISIBLE
+                    GlassBackdrop.capturing = false
+                }
             }
-            try {
-                source.draw(canvas)
-            } catch (t: Throwable) {
-                // 单个视图绘制失败不能中断抓帧循环，否则玻璃就定格成静帧
-            } finally {
-                for (v in hidden) v.visibility = View.VISIBLE
-                GlassBackdrop.capturing = false
-            }
-            // 每次换新的 ImageBitmap 包装，避免纹理缓存导致玻璃不更新
             image = bmp.asImageBitmap()
             frame.intValue++
+        }
+
+        private fun drawPageBackground(canvas: Canvas, w: Int, h: Int) {
+            val context = source.context
+            if (ThemeUtil.hasWallpaper(context)) {
+                val wallpaper = ThemeUtil.cachedWallpaper(context, 900)
+                if (wallpaper != null) {
+                    canvas.drawBitmap(
+                        wallpaper,
+                        android.graphics.Rect(0, 0, wallpaper.width, wallpaper.height),
+                        android.graphics.RectF(0f, 0f, w.toFloat(), h.toFloat()),
+                        null
+                    )
+                    return
+                }
+            }
+            var color = if (ThemeUtil.isNight(context)) 0xFF121212.toInt() else 0xFFEDEFF4.toInt()
+            val id = context.resources.getIdentifier("colorBackground", "attr", context.packageName)
+            val value = android.util.TypedValue()
+            if (id != 0 && context.theme.resolveAttribute(id, value, true)
+                && value.type >= android.util.TypedValue.TYPE_FIRST_COLOR_INT
+                && value.type <= android.util.TypedValue.TYPE_LAST_COLOR_INT
+            ) {
+                color = value.data
+            }
+            canvas.drawColor(color)
         }
 
         override fun DrawScope.drawBackdrop(
@@ -116,17 +158,32 @@ object RealGlassNav {
             coordinates: LayoutCoordinates?,
             layerBlock: (GraphicsLayerScope.() -> Unit)?
         ) {
-            frame.intValue // 订阅帧更新，画面变化时重绘玻璃
             val img = image ?: return
             val coords = coordinates ?: return
             val pos = coords.positionOnScreen()
             withTransform({ translate(sx - pos.x, sy - pos.y) }) {
-                drawImage(img)
+                drawImage(
+                    img,
+                    dstSize = androidx.compose.ui.unit.IntSize(
+                        width = source.width,
+                        height = source.height
+                    )
+                )
             }
         }
     }
 
-    private class Env(val backdrop: ViewBackdrop) {
+    /**
+     * 必须从 DrawBackdropNode.draw() 的 onDrawBehind 调用。
+     * 原库的 drawBackdrop() 在离屏 layer.record 内执行，在那里读 Snapshot 状态
+     * 不会可靠地订阅重绘；在这里读取才能让每个玻璃组件随背景帧一起刷新。
+     */
+    @JvmStatic
+    fun observeFrame(backdrop: Backdrop) {
+        (backdrop as? ViewBackdrop)?.revision
+    }
+
+    private class Env(val backdrop: ViewBackdrop, val controlBackdrop: ViewBackdrop) {
         var captureStarted = false
         var paused = false
         var dead = false
@@ -145,7 +202,12 @@ object RealGlassNav {
 
     private fun attachBarInner(activity: Activity, content: FrameLayout, selected: Int) {
         val source = content.getChildAt(0) ?: return
-        val env = envs.getOrPut(activity) { Env(ViewBackdrop(source)) }
+        val env = envs.getOrPut(activity) {
+            Env(
+                ViewBackdrop(source),
+                ViewBackdrop(source, backgroundOnly = true)
+            )
+        }
         val backdrop = env.backdrop
 
         // 后台 Activity 暂停抓帧，销毁时彻底停掉（避免多个页面同时抓帧拖垮内存/性能）
@@ -163,10 +225,15 @@ object RealGlassNav {
             }
         )
 
-        // 整页共享一个抓帧循环，底栏 / 按钮 / 开关共用同一份实时背景
+        // 同一个循环分别抓真实内容（底栏）和纯背景（按钮/开关/滑块）
         if (!env.captureStarted) {
             env.captureStarted = true
-            startCapture(content, backdrop) { !env.paused && !env.dead }
+            startCapture(
+                content,
+                backdrop,
+                { !env.paused && !env.dead },
+                env.controlBackdrop
+            )
         }
 
         val cv = ComposeView(activity)
@@ -190,8 +257,8 @@ object RealGlassNav {
             GlassBarContent(activity, backdrop, selected)
         }
 
-        // 按钮 / 开关也换成原版 LiquidButton / LiquidToggle
-        LiquidViews.wrapTree(content, backdrop)
+        // 控件使用独立的纯背景 Backdrop，不再折射设置项和其他 UI
+        LiquidViews.wrapTree(content, env.controlBackdrop)
     }
 
     /** 弹窗使用：玻璃采样弹窗背后的 Activity 内容，卡片和按钮都是原版液态玻璃。 */
@@ -247,6 +314,7 @@ object RealGlassNav {
                 .drawBackdrop(
                     backdrop = backdrop,
                     shape = { com.kyant.shapes.RoundedRectangle(48.dp) },
+                    onDrawBehind = { observeFrame(backdrop) },
                     effects = {
                         colorControls(
                             brightness = if (isLightTheme) 0.2f else 0f,
@@ -261,16 +329,24 @@ object RealGlassNav {
         )
     }
 
-    private fun startCapture(target: View, backdrop: ViewBackdrop, active: () -> Boolean = { true }) {
+    private fun startCapture(
+        target: View,
+        backdrop: ViewBackdrop,
+        active: () -> Boolean = { true },
+        vararg additionalBackdrops: ViewBackdrop
+    ) {
         val choreo = Choreographer.getInstance()
         var last = 0L
         val callback = object : Choreographer.FrameCallback {
             override fun doFrame(frameTimeNanos: Long) {
                 if (!target.isAttachedToWindow) return
-                if (active() && frameTimeNanos - last >= 33_000_000L) {
+                if (active() && frameTimeNanos - last >= 50_000_000L) {
                     last = frameTimeNanos
                     try {
                         backdrop.capture()
+                        for (additional in additionalBackdrops) {
+                            additional.capture()
+                        }
                     } catch (t: Throwable) {
                         // 抓帧失败只跳过这一帧，绝不让循环崩溃
                     }

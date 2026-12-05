@@ -99,7 +99,13 @@ object LiquidViews {
         cv.clipChildren = false
         cv.clipToPadding = false
         RealGlassNav.registerOverlay(cv)
-        frame.addView(cv, FrameLayout.LayoutParams(innerW, innerH, Gravity.CENTER))
+        frame.addView(
+            cv,
+            FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.MATCH_PARENT
+            )
+        )
         cv.setContent {
             LaunchedEffect(button) {
                 while (true) {
@@ -110,14 +116,9 @@ object LiquidViews {
                     delay(300)
                 }
             }
-            // wrap_content 场景绝不能用 fillMaxSize，否则 ComposeView 会撑满整页挤没其他内容
-            val boxModifier = when {
-                matchW && matchH -> Modifier.fillMaxSize()
-                matchW -> Modifier.fillMaxWidth()
-                matchH -> Modifier.fillMaxHeight()
-                else -> Modifier
-            }
-            Box(boxModifier, contentAlignment = Alignment.Center) {
+            // ComposeView 始终铺满原按钮的占位容器，避免两个 wrap_content
+            // 各自测量出不同尺寸后再居中，造成玻璃和文字整体偏移。
+            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 LiquidButton(
                     onClick = { if (button.isEnabled) button.performClick() },
                     backdrop = backdrop,
