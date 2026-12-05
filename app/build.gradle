@@ -13,8 +13,8 @@ android {
         applicationId 'com.pubgquality.assistant'
         minSdk 26
         targetSdk 35
-        versionCode 159
-        versionName '15.8'
+        versionCode 160
+        versionName '15.9'
     }
 
     buildTypes {

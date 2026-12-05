@@ -376,6 +376,18 @@ object RealGlassNav {
     @Composable
     private fun GlassBarContent(activity: Activity, backdrop: ViewBackdrop, selected: Int) {
         var selectedTab by remember { mutableIntStateOf(selected) }
+        // Activity 被 REORDER_TO_FRONT / CLEAR_TOP 复用时，Compose 状态也会保留。
+        // 每次恢复页面都按真实页面校准备选胶囊，避免首页内容配浏览器选中态。
+        androidx.compose.runtime.DisposableEffect(activity, selected) {
+            val owner = activity as androidx.lifecycle.LifecycleOwner
+            val observer = androidx.lifecycle.LifecycleEventObserver { _, event ->
+                if (event == androidx.lifecycle.Lifecycle.Event.ON_RESUME) {
+                    selectedTab = selected
+                }
+            }
+            owner.lifecycle.addObserver(observer)
+            onDispose { owner.lifecycle.removeObserver(observer) }
+        }
         val contentColor = if (!isSystemInDarkTheme()) Color.Black else Color.White
         val labels = listOf("首页", "浏览器", "AI", "设置", "代理")
         val icons = listOf(
