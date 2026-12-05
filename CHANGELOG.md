@@ -831,3 +831,13 @@ versionCode: 166
 
 versionCode: 167
 已通过 assembleDebug / assembleDemo 和 APK v2 签名验证；在指定真机完成 USB 安装、冷启动、双向长滑、新建／复用页面、底栏点击、设置页滚动折射、AI 页面及主页返回复查，无 AndroidRuntime 崩溃。
+
+
+## v16.7 — 跨页底栏固定交接修正
+
+- 修复除浏览器回首页外，其他页面滑动切换时新旧 Activity 底栏重叠、看似左右乱动的问题
+- 页面加载阶段保留旧底栏，新底栏首次绘制前再完成交接，避免双栏重叠或短暂闪空
+- 页面重新恢复时自动重置底栏位置与可见状态，保留浏览器、AI、设置和代理页面状态
+
+versionCode: 168
+已通过 assembleDebug / assembleDemo、APK v2 签名验证，并在指定真机完成 USB 安装及 AI→浏览器、设置→AI、浏览器→首页、首页→浏览器、浏览器→AI、AI→设置、代理→设置七组滑动交接截图复查，无 AndroidRuntime 崩溃。

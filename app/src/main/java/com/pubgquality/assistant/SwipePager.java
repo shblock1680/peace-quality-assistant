@@ -34,12 +34,14 @@ public final class SwipePager {
         final float value;
         final float sourceValue;
         final Bitmap sourceSnapshot;
+        final SwipePager sourcePager;
 
-        PendingOffset(float baseValue, float sourceValue, Bitmap sourceSnapshot) {
+        PendingOffset(float baseValue, float sourceValue, Bitmap sourceSnapshot, SwipePager sourcePager) {
             // 旧页停在 sourceValue，新页与它相邻，首帧不会跳方向或留缝。
             this.value = baseValue + sourceValue;
             this.sourceValue = sourceValue;
             this.sourceSnapshot = sourceSnapshot;
+            this.sourcePager = sourcePager;
         }
     }
 
@@ -156,6 +158,18 @@ public final class SwipePager {
             entryPreview = preview;
         }
         pinBar();
+        // 非首页页面通过 REORDER_TO_FRONT 保留旧 Activity。等到新栏即将首次绘制时，
+        // 再隐藏旧栏：加载阶段旧栏不动，交接后新栏不动，中间既不重叠也不闪空。
+        if (pending.sourcePager != null && pending.sourcePager != this && bar != null) {
+            bar.getViewTreeObserver().addOnPreDrawListener(new android.view.ViewTreeObserver.OnPreDrawListener() {
+                @Override
+                public boolean onPreDraw() {
+                    bar.getViewTreeObserver().removeOnPreDrawListener(this);
+                    pending.sourcePager.hideBarForHandoff();
+                    return true;
+                }
+            });
+        }
     }
 
     private void enterAnimation() {
@@ -215,7 +229,16 @@ public final class SwipePager {
     private void pinBar() {
         if (bar != null) {
             // 页面手势只改变 content；底栏永远保持窗口原位置。
+            // 页面重新显示时恢复可见，撤销上一次 Activity 交接时的隐藏。
+            bar.setVisibility(View.VISIBLE);
             bar.setTranslationX(0f);
+        }
+    }
+
+    private void hideBarForHandoff() {
+        if (bar != null) {
+            bar.setTranslationX(0f);
+            bar.setVisibility(View.INVISIBLE);
         }
     }
 
@@ -280,7 +303,7 @@ public final class SwipePager {
             snapshot = sourcePager.capturePage();
         }
         synchronized (SwipePager.class) {
-            PENDING_OFFSETS.put(target, new PendingOffset(baseOffset, sourceOffset, snapshot));
+            PENDING_OFFSETS.put(target, new PendingOffset(baseOffset, sourceOffset, snapshot, sourcePager));
         }
     }
 
