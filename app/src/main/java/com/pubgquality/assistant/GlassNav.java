@@ -177,7 +177,7 @@ public final class GlassNav {
             }
             // 目标页准备好后，再同时驱动旧页退出和新页进入，避免慢创建时露出空背景。
             SwipePager.setPendingOffset(activity, target,
-                forward ? (float) width : (float) -width, animateExit);
+                forward ? (float) width : (float) -width);
         }
         activity.startActivity(intent);
         activity.overridePendingTransition(withOffset ? 0 : R.anim.nav_fade_in, 0);
@@ -191,7 +191,7 @@ public final class GlassNav {
         intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
         if (withOffset) {
             SwipePager.setPendingOffset(activity, MainActivity.class,
-                (float) -activity.getResources().getDisplayMetrics().widthPixels, animateExit);
+                (float) -activity.getResources().getDisplayMetrics().widthPixels);
         }
         activity.startActivity(intent);
         activity.finish();

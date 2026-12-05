@@ -44,6 +44,7 @@ import com.kyant.backdrop.catalog.utils.DampedDragAnimation
 import com.kyant.backdrop.catalog.utils.InteractiveHighlight
 import com.kyant.backdrop.drawBackdrop
 import com.kyant.backdrop.effects.blur
+import com.kyant.backdrop.effects.colorControls
 import com.kyant.backdrop.effects.lens
 import com.kyant.backdrop.effects.vibrancy
 import com.kyant.backdrop.highlight.Highlight
@@ -246,10 +247,12 @@ fun LiquidBottomTabs(
                     onDrawBehind = { com.pubgquality.assistant.RealGlassNav.observeFrame(backdrop) },
                     effects = {
                         val progress = dampedDragAnimation.pressProgress
-                        // 仅增强选中玻璃球：更宽的折射带与双倍色散分离，其他玻璃组件不变。
+                        // 松手后也保留清晰的彩色边缘，按压与切页时继续增强。
+                        val dispersion = 0.5f + 0.5f * progress
+                        colorControls(saturation = 1.35f)
                         lens(
-                            14f.dp.toPx() * progress,
-                            28f.dp.toPx() * progress,
+                            18f.dp.toPx() * dispersion,
+                            44f.dp.toPx() * dispersion,
                             chromaticAberration = true
                         )
                     },

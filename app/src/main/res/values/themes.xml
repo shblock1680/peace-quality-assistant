@@ -13,6 +13,7 @@
         <item name="colorOnSurface">@color/text_primary</item>
         <item name="colorOnSurfaceVariant">@color/text_secondary</item>
         <item name="android:windowBackground">@drawable/bg_app_gradient_dark</item>
+        <item name="android:windowDisablePreview">true</item>
         <item name="android:statusBarColor">@color/bg</item>
         <item name="android:navigationBarColor">@color/bg</item>
         <item name="android:windowLightStatusBar">false</item>
@@ -61,6 +62,7 @@
         <item name="colorOnSurface">@color/text_primary_light</item>
         <item name="colorOnSurfaceVariant">@color/text_secondary_light</item>
         <item name="android:windowBackground">@drawable/bg_app_gradient</item>
+        <item name="android:windowDisablePreview">true</item>
         <item name="android:statusBarColor">@color/bg_light</item>
         <item name="android:navigationBarColor">@color/bg_light</item>
         <item name="android:windowLightStatusBar">true</item>
