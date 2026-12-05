@@ -52,7 +52,7 @@ public class GlassButton extends MaterialButton {
         build();
         if (material) {
             materialPaint.setColor(accentColor());
-            enabledTextColor = 0xFFFFFFFF;
+            enabledTextColor = resolveAttr("colorOnPrimary", 0xFFFFFFFF);
             setTextColor(enabledTextColor);
         }
         // MaterialButton 默认文字色是 colorOnPrimary（白），在浅色玻璃上不可见；只在仍是默认色时才改

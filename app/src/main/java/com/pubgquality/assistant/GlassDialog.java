@@ -22,13 +22,13 @@ public final class GlassDialog {
                                String positive, Runnable onPositive) {
         final Dialog dialog = new androidx.appcompat.app.AppCompatDialog(context);
         dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
-        int pad = dp(context, 20);
+        int pad = StyleKit.dialogPadding(context);
 
         final android.widget.FrameLayout card = ThemeUtil.isGlassStyle(context)
             ? new android.widget.FrameLayout(context) : new GlassCard(context);
         android.graphics.drawable.GradientDrawable dialogBg = new android.graphics.drawable.GradientDrawable();
-        dialogBg.setColor(0xF2F6F7FB);
-        dialogBg.setCornerRadius(dp(context, 24));
+        dialogBg.setColor(StyleKit.dialogBackground(context));
+        dialogBg.setCornerRadius(StyleKit.dialogCorner(context));
         if (!ThemeUtil.isGlassStyle(context)) {
             card.setBackground(dialogBg);
         }
@@ -104,13 +104,13 @@ public final class GlassDialog {
                                String negative, Runnable onNegative) {
         final Dialog dialog = new androidx.appcompat.app.AppCompatDialog(context);
         dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
-        int pad = dp(context, 20);
+        int pad = StyleKit.dialogPadding(context);
 
         final android.widget.FrameLayout card = ThemeUtil.isGlassStyle(context)
             ? new android.widget.FrameLayout(context) : new GlassCard(context);
         android.graphics.drawable.GradientDrawable dialogBg = new android.graphics.drawable.GradientDrawable();
-        dialogBg.setColor(0xF2F6F7FB);
-        dialogBg.setCornerRadius(dp(context, 24));
+        dialogBg.setColor(StyleKit.dialogBackground(context));
+        dialogBg.setCornerRadius(StyleKit.dialogCorner(context));
         if (!ThemeUtil.isGlassStyle(context)) {
             card.setBackground(dialogBg);
         }
@@ -202,13 +202,13 @@ public final class GlassDialog {
                             boolean radio, String neutral, Runnable onNeutral, OnPick onPick) {
         final Dialog dialog = new androidx.appcompat.app.AppCompatDialog(context);
         dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
-        int pad = dp(context, 20);
+        int pad = StyleKit.dialogPadding(context);
 
         final android.widget.FrameLayout card = ThemeUtil.isGlassStyle(context)
             ? new android.widget.FrameLayout(context) : new GlassCard(context);
         android.graphics.drawable.GradientDrawable dialogBg = new android.graphics.drawable.GradientDrawable();
-        dialogBg.setColor(0xF2F6F7FB);
-        dialogBg.setCornerRadius(dp(context, 24));
+        dialogBg.setColor(StyleKit.dialogBackground(context));
+        dialogBg.setCornerRadius(StyleKit.dialogCorner(context));
         if (!ThemeUtil.isGlassStyle(context)) {
             card.setBackground(dialogBg);
         }
@@ -318,13 +318,13 @@ public final class GlassDialog {
                              java.util.function.Consumer<String> onPositive) {
         final Dialog dialog = new androidx.appcompat.app.AppCompatDialog(context);
         dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
-        int pad = dp(context, 20);
+        int pad = StyleKit.dialogPadding(context);
 
         final android.widget.FrameLayout card = ThemeUtil.isGlassStyle(context)
             ? new android.widget.FrameLayout(context) : new GlassCard(context);
         android.graphics.drawable.GradientDrawable dialogBg = new android.graphics.drawable.GradientDrawable();
-        dialogBg.setColor(0xF2F6F7FB);
-        dialogBg.setCornerRadius(dp(context, 24));
+        dialogBg.setColor(StyleKit.dialogBackground(context));
+        dialogBg.setCornerRadius(StyleKit.dialogCorner(context));
         if (!ThemeUtil.isGlassStyle(context)) {
             card.setBackground(dialogBg);
         }

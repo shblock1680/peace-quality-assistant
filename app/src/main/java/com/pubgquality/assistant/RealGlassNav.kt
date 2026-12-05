@@ -311,6 +311,13 @@ object RealGlassNav {
         LiquidViews.wrapTree(content, env.controlBackdrop)
     }
 
+    /** 动态添加的按钮也交给原版 LiquidButton 包装，复用本页纯背景采样。 */
+    @JvmStatic
+    fun wrapControls(activity: Activity, root: View) {
+        if (!ThemeUtil.isGlassStyle(activity)) return
+        envs[activity]?.let { LiquidViews.wrapTree(root, it.controlBackdrop) }
+    }
+
     /** 弹窗使用：玻璃采样弹窗背后的 Activity 内容，卡片和按钮都是原版液态玻璃。 */
     @JvmStatic
     fun attachDialog(root: ViewGroup) {

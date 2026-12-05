@@ -22,6 +22,7 @@ public class TutorialActivity extends AppCompatActivity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_tutorial);
+        StyleKit.apply(this);
 
         findViewById(R.id.btnCloseTutorial).setOnClickListener(v -> finish());
 

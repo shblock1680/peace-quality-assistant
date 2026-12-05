@@ -47,6 +47,7 @@ public class BrowserActivity extends AppCompatActivity {
         setTheme(ThemeUtil.themeRes(this));
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_browser);
+        StyleKit.apply(this);
 
         GlassNav.attach(this, GlassNav.TAB_BROWSER);
         SwipePager.install(this, GlassNav.TAB_BROWSER);

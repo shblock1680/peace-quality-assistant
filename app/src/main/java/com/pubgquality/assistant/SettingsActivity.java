@@ -139,9 +139,14 @@ public class SettingsActivity extends AppCompatActivity {
             startActivity(new android.content.Intent(this, MainActivity.class));
             finish();
         });
-        buildAccentChips();
+        boolean glass = ThemeUtil.isGlassStyle(this);
+        findViewById(R.id.cardAccent).setVisibility(glass ? View.GONE : View.VISIBLE);
+        if (!glass) {
+            buildAccentChips();
+        }
         buildModeChips();
         bindOpacity();
+        StyleKit.apply(this);
         UpdateChecker.setCurrentActivity(this);
         refreshWallpaper();
 
@@ -372,7 +377,7 @@ public class SettingsActivity extends AppCompatActivity {
         UpdateChecker.setCurrentActivity(this);
         ThemeUtil.setStyle(this, style);
         String label = "glass".equals(style) ? "液态玻璃"
-            : ("classic".equals(style) ? "经典风格" : "安卓风格");
+            : ("classic".equals(style) ? "小米风格" : "安卓风格");
         toast("已切换为" + label);
         recreate();
         startActivity(new Intent(this, MainActivity.class)

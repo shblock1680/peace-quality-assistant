@@ -54,6 +54,7 @@ public class DownloadsActivity extends AppCompatActivity {
         setTheme(ThemeUtil.themeRes(this));
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_downloads);
+        StyleKit.apply(this);
 
         GlassNav.attach(this, GlassNav.TAB_BROWSER);
         SwipePager.install(this, GlassNav.TAB_BROWSER);
@@ -201,6 +202,7 @@ public class DownloadsActivity extends AppCompatActivity {
         card.setLayoutParams(params);
 
         updateInfo(task, now);
+        StyleKit.applyTree(this, card);
         return card;
     }
 

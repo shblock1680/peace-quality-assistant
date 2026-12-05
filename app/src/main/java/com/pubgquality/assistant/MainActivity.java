@@ -166,6 +166,7 @@ public class MainActivity extends AppCompatActivity {
             return;
         }
         setContentView(R.layout.activity_main);
+        StyleKit.apply(this);
         DownloadNotifier.ensureChannel(this);
         DownloadNotifier.requestPermission(this);
         UpdateChecker.setCurrentActivity(this);
@@ -211,6 +212,7 @@ public class MainActivity extends AppCompatActivity {
         if (btnBrowser != null) {
             btnBrowser.setOnClickListener(v -> startActivity(new Intent(this, BrowserActivity.class)));
         }
+        StyleKit.applyMainNavigation(this);
         GlassNav.attach(this, GlassNav.TAB_HOME);
         SwipePager.install(this, GlassNav.TAB_HOME);
 
@@ -293,7 +295,7 @@ public class MainActivity extends AppCompatActivity {
             if (card instanceof MaterialCardView) {
                 ((MaterialCardView) card).setCardBackgroundColor(cardColor);
             } else if (card != null) {
-                // 经典/安卓风格：卡片保持完全不透明，忽略「卡片不透明度」设置
+                // 小米/安卓风格：卡片保持完全不透明，忽略「卡片不透明度」设置
                 card.setAlpha(ThemeUtil.isGlassStyle(this) ? Math.max(0.3f, alpha / 255f) : 1f);
             }
         }
@@ -359,10 +361,10 @@ public class MainActivity extends AppCompatActivity {
         new TourStep(R.id.tabProxy, "代理 / VPN",
             "粘贴订阅链接或直接扫码导入，选节点时能看到延迟颜色（绿<200ms、蓝<500ms、红更慢），然后开启全局 VPN。"),
         new TourStep(R.id.tabSettings, "设置",
-            "界面风格（液态玻璃 / 安卓 / 经典）、主题色、壁纸、AI 接口、下载管理、检查更新都在这里。"),
+            "界面风格（液态玻璃 / 安卓 / 小米）、主题色、壁纸、AI 接口、下载管理、检查更新都在这里。"),
     };
 
-    /** 安卓 / 经典风格：顶部按钮导航。 */
+    /** 安卓 / 小米风格：顶部按钮导航。 */
     private static final TourStep[] TOUR_HEADER = {
         new TourStep(R.id.btnChat, "AI 入口",
             "左上角「AI」是对话入口：配好 API Key 后可以聊天，支持纯聊天 / Agent 两种工作区。"),
@@ -598,16 +600,9 @@ public class MainActivity extends AppCompatActivity {
     private void renderGames(List<Game> installed) {
         gameChips.removeAllViews();
         if (DemoMode.isDemo(this) && installed.isEmpty()) {
-            if (gameInfo != null) {
-                gameInfo.setText("和平精英（com.tencent.tmgp.pubgmhd）· 已安装");
-            }
-            if (btnLaunchGame != null) {
-                btnLaunchGame.setVisibility(View.VISIBLE);
-            }
-            if (injectStatus != null) {
-                injectStatus.setText("当前：已注入画质上限 4 · 帧率索引 8 · MSAA 4x");
-            }
-            return;
+            // 演示版保留一个明确标注的样例，完整展示与正式版相同的选择控件。
+            installed = new ArrayList<>();
+            installed.add(new Game(GAMES[0].pkg, "和平精英（演示）"));
         }
         if (installed.isEmpty()) {
             gameInfo.setText("没检测到已安装的 PUBG 系游戏。");
@@ -616,19 +611,63 @@ public class MainActivity extends AppCompatActivity {
         }
         btnLaunchGame.setVisibility(View.VISIBLE);
         Game first = installed.get(0);
+        boolean glass = ThemeUtil.isGlassStyle(this);
         for (Game game : installed) {
-            Chip chip = new Chip(this);
-            chip.setText(game.label);
-            chip.setCheckable(true);
-            chip.setChecked(game == first);
-            chip.setOnClickListener(v -> selectGame(game));
-            gameChips.addView(chip);
+            if (glass) {
+                GlassButton choice = new GlassButton(this);
+                choice.setText((game == first ? "✓ " : "") + game.label);
+                choice.setTag(game);
+                choice.setSelected(game == first);
+                choice.setTextSize(13);
+                choice.setMinHeight(dp(40));
+                choice.setOnClickListener(v -> {
+                    updateGameSelection(gameChips, game);
+                    selectGame(game);
+                });
+                gameChips.addView(choice);
+            } else {
+                Chip chip = new Chip(this);
+                chip.setText(game.label);
+                chip.setCheckable(true);
+                chip.setChecked(game == first);
+                chip.setOnClickListener(v -> selectGame(game));
+                StyleKit.styleChip(this, chip);
+                gameChips.addView(chip);
+            }
+        }
+        // 底栏挂接早于异步游戏扫描；后添加的 LiquidButton 必须在这里补包装。
+        if (glass) {
+            RealGlassNav.wrapControls(this, gameChips);
         }
         selectGame(first);
     }
 
+    /** LiquidViews 会添加 OverlayHost，必须在所有后代里找原按钮，不能直接遍历子 View。 */
+    private void updateGameSelection(View view, Game selected) {
+        Object tag = view.getTag();
+        if (view instanceof GlassButton && tag instanceof Game) {
+            Game game = (Game) tag;
+            boolean checked = game == selected;
+            view.setSelected(checked);
+            ((GlassButton) view).setText((checked ? "✓ " : "") + game.label);
+        }
+        if (view instanceof android.view.ViewGroup) {
+            android.view.ViewGroup group = (android.view.ViewGroup) view;
+            for (int i = 0; i < group.getChildCount(); i++) {
+                updateGameSelection(group.getChildAt(i), selected);
+            }
+        }
+    }
+
     private void selectGame(Game game) {
         currentGame = game;
+        if (DemoMode.isDemo(this)) {
+            configDir = "/sdcard/Android/data/" + game.pkg
+                + "/files/UE4Game/ShadowTrackerExtra/ShadowTrackerExtra/Saved/Config/Android";
+            gameInfo.setText(game.label + "（" + game.pkg + "）· 演示配置目录");
+            injectStatus.setText("当前：已注入画质上限 4 · 帧率索引 8 · MSAA 4x（演示）");
+            return;
+        }
         configDir = null;
         injectStatus.setText("—");
         gameInfo.setText("正在查找 " + game.label + " 的配置目录…");

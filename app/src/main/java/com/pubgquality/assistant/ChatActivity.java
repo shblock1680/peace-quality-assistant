@@ -65,6 +65,7 @@ public class ChatActivity extends AppCompatActivity {
         setTheme(ThemeUtil.themeRes(this));
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_chat);
+        StyleKit.apply(this);
         // 初始焦点留在页面容器，输入框只在用户主动点击后弹出键盘。
         findViewById(R.id.chatRoot).requestFocus();
 

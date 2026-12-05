@@ -157,7 +157,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="4dp"
-                    android:text="液态玻璃：底部玻璃栏导航；安卓风格：经典顶部按钮 + 外观模式"
+                    android:text="液态玻璃：底部玻璃栏导航；安卓风格：Material 组件；小米风格：Miuix 组件"
                     android:textAppearance="@style/MetaText" />
 
                 <LinearLayout
@@ -198,7 +198,7 @@
                         android:maxLines="1"
                         android:paddingStart="0dp"
                         android:paddingEnd="0dp"
-                        android:text="经典"
+                        android:text="小米"
                         android:textSize="12sp" />
                 </LinearLayout>
 
@@ -210,8 +210,9 @@
                     android:text="允许通知权限（显示下载进度）" />
             </LinearLayout>
         </com.pubgquality.assistant.GlassCard>
-        <!-- 主题色 -->
+        <!-- 主题色（液态玻璃模式隐藏整个板块） -->
         <com.pubgquality.assistant.GlassCard
+            android:id="@+id/cardAccent"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="16dp">

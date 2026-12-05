@@ -79,6 +79,19 @@ public class GlassCard extends FrameLayout {
         buildPaints();
     }
 
+    public void applyMaterialStyle(float cornerDp, int backgroundColor, int strokeColor,
+                                   float strokeWidthDp) {
+        corner = dp(cornerDp);
+        materialPaint.setColor(backgroundColor);
+        materialStroke.setStyle(Paint.Style.STROKE);
+        materialStroke.setStrokeWidth(dp(strokeWidthDp));
+        materialStroke.setColor(strokeColor);
+        setClipToOutline(false);
+        path.reset();
+        path.addRoundRect(rect, corner, corner, Path.Direction.CW);
+        invalidate();
+    }
+
     private float dp(float v) {
         return v * getResources().getDisplayMetrics().density;
     }

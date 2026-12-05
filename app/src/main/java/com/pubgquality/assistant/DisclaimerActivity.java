@@ -21,6 +21,7 @@ public class DisclaimerActivity extends AppCompatActivity {
             DynamicColors.applyToActivityIfAvailable(this);
         }
         setContentView(R.layout.activity_disclaimer);
+        StyleKit.apply(this);
 
         NestedScrollView scroll = findViewById(R.id.disclaimerScroll);
         CheckBox check = findViewById(R.id.checkAgree);

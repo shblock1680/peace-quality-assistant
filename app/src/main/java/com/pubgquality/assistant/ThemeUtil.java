@@ -124,7 +124,7 @@ public final class ThemeUtil {
         }
     }
 
-    /** 界面风格：glass（液态玻璃，默认）或 android（经典 Material）。 */
+    /** 界面风格：glass（液态玻璃）、android（Material）或 classic（小米/Miuix，兼容旧偏好键）。 */
     public static String style(Context context) {
         return prefs(context).getString(KEY_STYLE, "glass");
     }

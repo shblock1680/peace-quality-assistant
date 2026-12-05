@@ -24,6 +24,7 @@ public class AuthModeActivity extends AppCompatActivity {
             DynamicColors.applyToActivityIfAvailable(this);
         }
         setContentView(R.layout.activity_auth_mode);
+        StyleKit.apply(this);
 
         selectedView = findViewById(R.id.authSelected);
         selected = ThemeUtil.authMode(this);

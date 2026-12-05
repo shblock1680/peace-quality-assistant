@@ -25,6 +25,7 @@ public class ProxyActivity extends AppCompatActivity {
             DynamicColors.applyToActivityIfAvailable(this);
         }
         setContentView(R.layout.activity_proxy);
+        StyleKit.apply(this);
         vpnLauncher = registerForActivityResult(
             new androidx.activity.result.contract.ActivityResultContracts.StartActivityForResult(),
             result -> {

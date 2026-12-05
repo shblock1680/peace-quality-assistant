@@ -861,3 +861,15 @@ versionCode: 169
 
 versionCode: 170
 已通过 assembleDebug / assembleDemo 和 APK v2 签名验证；在指定真机完成 USB 安装与实际写入，Peace 输出文件与 PUBG Tool 样本逐字节一致（311 字节），权限同为 660。未验证游戏内具体画质与帧率档位。
+
+
+## v17.0 — 三套界面风格调整
+
+- 主页目标游戏改用原版 LiquidButton 液态玻璃材质；异步扫描后补充包装，递归保留单选标记与 selectGame() 逻辑
+- 液态玻璃模式隐藏整个主题色板块；安卓、小米模式继续提供主题色
+- 用户可见“经典”更名为“小米”，内部 classic 偏好键保持兼容；安卓与小米分别应用官方 KernelSU Style UIKit 0.1.2 源码中的 Material / Miuix 页边距、卡片间距、圆角、内容内边距与弹窗参数
+- 各非玻璃页面接入 StyleKit，主页改为标题与导航按钮上下排列，避免标题被挤压；液态玻璃仍使用 Backdrop Catalog，不混入模板参数
+- 演示版无扫描结果时提供明确标注的样例游戏按钮，用于展示同一套选择与玻璃控件逻辑
+
+versionCode: 171
+正式版与演示版均通过 assembleDebug / assembleDemo、APK v2 签名和 ZIP 完整性检查，并已通过 USB 安装。真机检查了液态玻璃主页按钮（演示样例）、浏览器、AI、代理、设置，以及安卓／小米主页与设置；正式版实际游戏扫描因 Shizuku 服务未启动而未覆盖。测试后已恢复原来的液态玻璃、深色、蓝色偏好。
