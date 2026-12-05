@@ -94,14 +94,14 @@ public final class GlassNav {
         if (current >= TAB_PROXY) {
             return;
         }
-        open(activity, current + 1, true, true);
+        open(activity, current + 1, true, true, false);
     }
 
     public static void prevWithOffset(Activity activity, int current) {
         if (current <= TAB_HOME) {
             return;
         }
-        open(activity, current - 1, false, true);
+        open(activity, current - 1, false, true, false);
     }
 
     /** 上一 tab（左右滑动用）。 */
@@ -110,27 +110,33 @@ public final class GlassNav {
     }
 
     public static void open(Activity activity, int index, boolean forward, boolean withOffset) {
+        open(activity, index, forward, withOffset, true);
+    }
+
+    private static void open(Activity activity, int index, boolean forward, boolean withOffset,
+                             boolean animateExit) {
         switch (index) {
             case TAB_BROWSER:
-                go(activity, BrowserActivity.class, forward, withOffset);
+                go(activity, BrowserActivity.class, forward, withOffset, animateExit);
                 break;
             case TAB_AI:
-                go(activity, ChatActivity.class, forward, withOffset);
+                go(activity, ChatActivity.class, forward, withOffset, animateExit);
                 break;
             case TAB_PROXY:
-                go(activity, ProxyActivity.class, forward, withOffset);
+                go(activity, ProxyActivity.class, forward, withOffset, animateExit);
                 break;
             case TAB_SETTINGS:
-                go(activity, SettingsActivity.class, forward, withOffset);
+                go(activity, SettingsActivity.class, forward, withOffset, animateExit);
                 break;
             case TAB_HOME:
             default:
-                goHome(activity);
+                goHome(activity, animateExit);
                 break;
         }
     }
 
-    private static void go(Activity activity, Class<?> target, boolean forward, boolean withOffset) {
+    private static void go(Activity activity, Class<?> target, boolean forward, boolean withOffset,
+                           boolean animateExit) {
         if (activity.getClass() == target) {
             return;
         }
@@ -141,19 +147,22 @@ public final class GlassNav {
             if (width <= 0) {
                 width = activity.getResources().getDisplayMetrics().widthPixels;
             }
-            SwipePager.setPendingOffset(forward ? (float) width : (float) -width);
+            // 目标页准备好后，再同时驱动旧页退出和新页进入，避免慢创建时露出空背景。
+            SwipePager.setPendingOffset(activity, target,
+                forward ? (float) width : (float) -width, animateExit);
         }
         activity.startActivity(intent);
         activity.overridePendingTransition(0, 0);
     }
 
-    private static void goHome(Activity activity) {
+    private static void goHome(Activity activity, boolean animateExit) {
         if (activity instanceof MainActivity) {
             return;
         }
         Intent intent = new Intent(activity, MainActivity.class);
         intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
-        SwipePager.setPendingOffset((float) -activity.getResources().getDisplayMetrics().widthPixels);
+        SwipePager.setPendingOffset(activity, MainActivity.class,
+            (float) -activity.getResources().getDisplayMetrics().widthPixels, animateExit);
         activity.startActivity(intent);
         activity.finish();
         activity.overridePendingTransition(0, 0);

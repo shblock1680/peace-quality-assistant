@@ -65,6 +65,8 @@ public class ChatActivity extends AppCompatActivity {
         setTheme(ThemeUtil.themeRes(this));
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_chat);
+        // 初始焦点留在页面容器，输入框只在用户主动点击后弹出键盘。
+        findViewById(R.id.chatRoot).requestFocus();
 
         GlassNav.attach(this, GlassNav.TAB_AI);
         SwipePager.install(this, GlassNav.TAB_AI);
@@ -149,6 +151,21 @@ public class ChatActivity extends AppCompatActivity {
                 messages.post(() -> loadSession(target));
             }
         }
+    }
+
+    @Override
+    protected void onPause() {
+        // 离开 AI 页时收起键盘并释放输入框焦点，返回页面不会自动重新弹出。
+        View root = findViewById(R.id.chatRoot);
+        View focused = getCurrentFocus();
+        if (focused != null) {
+            focused.clearFocus();
+        }
+        root.requestFocus();
+        android.view.inputmethod.InputMethodManager imm =
+            (android.view.inputmethod.InputMethodManager) getSystemService(INPUT_METHOD_SERVICE);
+        imm.hideSoftInputFromWindow(root.getWindowToken(), 0);
+        super.onPause();
     }
 
     @Override
