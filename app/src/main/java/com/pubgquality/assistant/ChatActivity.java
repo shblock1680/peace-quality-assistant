@@ -140,8 +140,14 @@ public class ChatActivity extends AppCompatActivity {
         refreshWorkspace();
         if (firstResume) {
             firstResume = false;
-        } else if (sessionId != null) {
-            messages.post(() -> loadSession(sessionId));
+        } else {
+            String stored = ChatStore.current(this);
+            boolean unchanged = sessionId == null ? stored == null : sessionId.equals(stored);
+            if (!unchanged) {
+                final String target = stored != null ? stored : ChatStore.create(this);
+                sessionId = target;
+                messages.post(() -> loadSession(target));
+            }
         }
     }
 

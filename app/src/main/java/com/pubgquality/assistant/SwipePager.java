@@ -1,14 +1,21 @@
 package com.pubgquality.assistant;
 
 import android.app.Activity;
+import android.app.Application;
 import android.content.Intent;
 import android.os.Build;
+import android.os.Bundle;
 import android.view.MotionEvent;
 import android.view.VelocityTracker;
 import android.view.View;
 import android.view.ViewConfiguration;
 import android.view.ViewGroup;
+import android.view.animation.DecelerateInterpolator;
 import android.widget.FrameLayout;
+
+import java.util.Collections;
+import java.util.Map;
+import java.util.WeakHashMap;
 
 /**
  * 跟手滑动切换：拖动时内容跟随手指移动，底栏保持不动；
@@ -20,6 +27,12 @@ public final class SwipePager {
     private static volatile float pendingOffset;
     private static final float PAGE_RATIO = 0.22f;
     private static final int MIN_VELOCITY = 700;
+    private static final int ENTER_DURATION_MS = 230;
+    private static final int EXIT_DURATION_MS = 180;
+    private static final int EXIT_START_DELAY_MS = 32;
+    private static final int SETTLE_DURATION_MS = 180;
+    private static final Map<Activity, SwipePager> PAGERS =
+        Collections.synchronizedMap(new WeakHashMap<>());
 
     private final Activity activity;
     private final int currentTab;
@@ -30,8 +43,9 @@ public final class SwipePager {
 
     private float downX;
     private float downY;
-    private float lastX;
     private boolean dragging;
+    private boolean navigating;
+    private boolean capturePaused;
     private VelocityTracker tracker;
     private final int slop;
 
@@ -47,27 +61,110 @@ public final class SwipePager {
         this.content = first;
         this.bar = root.getChildAt(root.getChildCount() - 1);
         this.slop = ViewConfiguration.get(activity).getScaledTouchSlop();
+    }
+
+    /** 在 onResume 统一播放入场动画，Activity 被复用时也不会直接跳变。 */
+    public static void register(Application application) {
+        application.registerActivityLifecycleCallbacks(new Application.ActivityLifecycleCallbacks() {
+            @Override
+            public void onActivityResumed(Activity activity) {
+                SwipePager pager = PAGERS.get(activity);
+                if (pager != null) {
+                    pager.onResume();
+                }
+            }
+
+            @Override public void onActivityCreated(Activity activity, Bundle state) { }
+            @Override public void onActivityStarted(Activity activity) { }
+            @Override public void onActivityPaused(Activity activity) { }
+            @Override public void onActivityStopped(Activity activity) { }
+            @Override public void onActivitySaveInstanceState(Activity activity, Bundle state) { }
+            @Override public void onActivityDestroyed(Activity activity) { }
+        });
+    }
+
+    private void onResume() {
+        navigating = false;
+        resumeGlassCapture();
         enterAnimation();
     }
 
     private void enterAnimation() {
         float offset = pendingOffset;
         pendingOffset = 0f;
-        if (offset == 0f) {
+        if (content == null) {
             return;
         }
+        if (offset == 0f) {
+            // 系统返回等非翻页入口没有 pendingOffset，直接复位上次滑出的旧页。
+            content.animate().cancel();
+            content.setTranslationX(0f);
+            return;
+        }
+        content.animate().cancel();
+        pauseGlassCapture();
         content.setTranslationX(offset);
-        content.postDelayed(() -> content.animate().translationX(0f).setDuration(200)
-            .setInterpolator(new android.view.animation.DecelerateInterpolator(1.6f)).start(), 50);
+        // 下一帧直接开始，不再空等 50ms；动画期间暂停昂贵的整页软件抓帧。
+        content.postOnAnimation(() -> {
+            if (activity.isDestroyed() || navigating) {
+                return;
+            }
+            content.animate()
+                .translationX(0f)
+                .setDuration(ENTER_DURATION_MS)
+                .setInterpolator(new DecelerateInterpolator(1.5f))
+                .withEndAction(this::scheduleGlassCaptureResume)
+                .start();
+        });
+    }
+
+    private void pauseGlassCapture() {
+        if (!capturePaused) {
+            capturePaused = true;
+            RealGlassNav.setSwipeCapturePaused(activity, true);
+        }
+    }
+
+    private void resumeGlassCapture() {
+        if (capturePaused) {
+            capturePaused = false;
+            RealGlassNav.setSwipeCapturePaused(activity, false);
+        }
+    }
+
+    private void scheduleGlassCaptureResume() {
+        // 动画结束后再留 120ms 给首屏稳定，避免抓帧长帧紧跟动画尾帧。
+        content.postDelayed(() -> {
+            if (!dragging && !navigating && Math.abs(content.getTranslationX()) < 1f) {
+                resumeGlassCapture();
+            }
+        }, 120);
     }
 
     public static void install(Activity activity, int currentTab) {
         final SwipePager pager = new SwipePager(activity, currentTab);
+        PAGERS.put(activity, pager);
         final android.view.Window.Callback original = activity.getWindow().getCallback();
         activity.getWindow().setCallback(new androidx.appcompat.view.WindowCallbackWrapper(original) {
+            private boolean childCancelled;
+
             @Override
             public boolean dispatchTouchEvent(MotionEvent event) {
-                pager.onTouch(event);
+                if (event.getActionMasked() == MotionEvent.ACTION_DOWN) {
+                    childCancelled = false;
+                }
+                boolean handled = pager.onTouch(event);
+                if (handled) {
+                    // 子 View 已收到 DOWN；横滑成立时补发 CANCEL，避免松手误点按钮。
+                    if (!childCancelled && event.getActionMasked() == MotionEvent.ACTION_MOVE) {
+                        MotionEvent cancel = MotionEvent.obtain(event);
+                        cancel.setAction(MotionEvent.ACTION_CANCEL);
+                        super.dispatchTouchEvent(cancel);
+                        cancel.recycle();
+                        childCancelled = true;
+                    }
+                    return true;
+                }
                 return super.dispatchTouchEvent(event);
             }
         });
@@ -84,15 +181,54 @@ public final class SwipePager {
         }
     }
 
-    private void onTouch(MotionEvent event) {
-        if (content == null || bar == null) {
+    private void settleBack() {
+        content.animate()
+            .translationX(0f)
+            .setDuration(SETTLE_DURATION_MS)
+            .setInterpolator(new DecelerateInterpolator(1.4f))
+            .withEndAction(this::scheduleGlassCaptureResume)
+            .start();
+    }
+
+    private void changePage(boolean forward) {
+        if (navigating) {
             return;
         }
+        navigating = true;
+        dragging = false;
+        content.animate().cancel();
+        pauseGlassCapture();
+        float width = content.getWidth();
+        // 旧页保持当前跟手位置并继续滑出，不再松手瞬间跳回 x=0。
+        content.animate()
+            .translationX(forward ? -width : width)
+            .setDuration(EXIT_DURATION_MS)
+            .setInterpolator(new DecelerateInterpolator(1.3f))
+            .start();
+        // 给旧页动画两个绘制帧，再启动新页，避免 Activity 切换吞掉整个滑出过程。
+        content.postDelayed(() -> {
+            if (forward) {
+                GlassNav.nextWithOffset(activity, currentTab);
+            } else {
+                GlassNav.prevWithOffset(activity, currentTab);
+            }
+        }, EXIT_START_DELAY_MS);
+    }
+
+    private boolean onTouch(MotionEvent event) {
+        if (content == null || bar == null) {
+            return false;
+        }
+        if (navigating) {
+            return true;
+        }
+        boolean wasDragging = dragging;
         switch (event.getActionMasked()) {
             case MotionEvent.ACTION_DOWN:
+                content.animate().cancel();
+                resumeGlassCapture();
                 downX = event.getRawX();
                 downY = event.getRawY();
-                lastX = downX;
                 dragging = false;
                 bar.getLocationOnScreen(barLoc);
                 startedOnBar = downY >= barLoc[1] - dp(6) && downY <= barLoc[1] + bar.getHeight() + dp(6);
@@ -113,10 +249,17 @@ public final class SwipePager {
                 if (!startedOnBar && !dragging && Math.abs(dx) > slop && Math.abs(dx) > Math.abs(dy) * 1.3f
                     && Math.abs(dx) < content.getWidth() * 0.95f) {
                     dragging = true;
+                    content.animate().cancel();
+                    pauseGlassCapture();
                 }
                 if (dragging) {
                     float width = content.getWidth();
                     float damped = dx;
+                    // 首页右滑、末页左滑使用阻尼，避免把内容拖出后才发现没有下一页。
+                    if ((currentTab == GlassNav.TAB_HOME && damped > 0f)
+                        || (currentTab == GlassNav.TAB_PROXY && damped < 0f)) {
+                        damped *= 0.28f;
+                    }
                     if (damped > width) {
                         damped = width;
                     } else if (damped < -width) {
@@ -124,7 +267,6 @@ public final class SwipePager {
                     }
                     content.setTranslationX(damped);
                 }
-                lastX = x;
                 break;
             case MotionEvent.ACTION_UP:
             case MotionEvent.ACTION_CANCEL:
@@ -155,22 +297,20 @@ public final class SwipePager {
                 boolean goNext = totalDx < -width * PAGE_RATIO || velocityX < -MIN_VELOCITY;
                 boolean goPrev = totalDx > width * PAGE_RATIO || velocityX > MIN_VELOCITY;
                 dragging = false;
-                if (Math.abs(totalDx) < width * PAGE_RATIO && Math.abs(velocityX) < MIN_VELOCITY) {
-                    content.animate().translationX(0f).setDuration(160).start();
-                    break;
-                }
-                if (goNext) {
-                    content.setTranslationX(0f);
-                    GlassNav.nextWithOffset(activity, currentTab);
-                } else if (goPrev) {
-                    content.setTranslationX(0f);
-                    GlassNav.prevWithOffset(activity, currentTab);
+                if (event.getActionMasked() == MotionEvent.ACTION_CANCEL) {
+                    settleBack();
+                } else if (goNext && currentTab < GlassNav.TAB_PROXY) {
+                    changePage(true);
+                } else if (goPrev && currentTab > GlassNav.TAB_HOME) {
+                    changePage(false);
                 } else {
-                    content.animate().translationX(0f).setDuration(160).start();
+                    settleBack();
                 }
                 break;
             default:
                 break;
         }
+        // ACTION_UP 已把 dragging 归零，wasDragging 确保最后的 UP 不会落到按钮上。
+        return wasDragging || dragging || navigating;
     }
 }

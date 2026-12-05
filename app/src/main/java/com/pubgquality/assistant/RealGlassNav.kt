@@ -186,10 +186,17 @@ object RealGlassNav {
     private class Env(val backdrop: ViewBackdrop, val controlBackdrop: ViewBackdrop) {
         var captureStarted = false
         var paused = false
+        var swipePaused = false
         var dead = false
     }
 
     private val envs = java.util.WeakHashMap<Activity, Env>()
+
+    /** 跟手切页时暂停整页软件抓帧，动画结束后自动恢复实时玻璃。 */
+    @JvmStatic
+    fun setSwipeCapturePaused(activity: Activity, paused: Boolean) {
+        envs[activity]?.swipePaused = paused
+    }
 
     @JvmStatic
     fun attachBar(activity: Activity, content: FrameLayout, selected: Int) {
@@ -231,7 +238,7 @@ object RealGlassNav {
             startCapture(
                 content,
                 backdrop,
-                { !env.paused && !env.dead },
+                { !env.paused && !env.swipePaused && !env.dead },
                 env.controlBackdrop
             )
         }

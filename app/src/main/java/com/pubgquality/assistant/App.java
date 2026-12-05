@@ -16,6 +16,7 @@ public class App extends Application {
     public void onCreate() {
         ThemeUtil.init(this);
         super.onCreate();
+        SwipePager.register(this);
         RootShell.init(this);
         final Thread.UncaughtExceptionHandler previous = Thread.getDefaultUncaughtExceptionHandler();
         Thread.setDefaultUncaughtExceptionHandler((thread, error) -> {

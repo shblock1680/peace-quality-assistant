@@ -246,9 +246,10 @@ fun LiquidBottomTabs(
                     onDrawBehind = { com.pubgquality.assistant.RealGlassNav.observeFrame(backdrop) },
                     effects = {
                         val progress = dampedDragAnimation.pressProgress
+                        // 仅增强选中玻璃球：更宽的折射带与双倍色散分离，其他玻璃组件不变。
                         lens(
-                            10f.dp.toPx() * progress,
                             14f.dp.toPx() * progress,
+                            28f.dp.toPx() * progress,
                             chromaticAberration = true
                         )
                     },

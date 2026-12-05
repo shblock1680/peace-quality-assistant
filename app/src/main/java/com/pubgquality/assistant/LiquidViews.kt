@@ -1,14 +1,14 @@
 package com.pubgquality.assistant
 
-import android.view.Gravity
+import android.content.Context
 import android.view.View
 import android.view.ViewGroup
 import android.widget.FrameLayout
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableStateOf
@@ -18,6 +18,7 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.google.android.material.materialswitch.MaterialSwitch
 import com.google.android.material.slider.Slider
@@ -33,6 +34,71 @@ import kotlinx.coroutines.delay
  * 上层 ComposeView 负责原版液态玻璃的显示与交互。
  */
 object LiquidViews {
+
+    /**
+     * 原 View 独占占位测量，ComposeView 绝不参与父布局尺寸计算。
+     * 玻璃层在原 View 四周多渲染 8dp，给按压放大、位移和高光留空间；
+     * 这部分只是视觉缓冲区，不会改变输入框、搜索按钮或 API 设置项的位置。
+     */
+    private class OverlayHost(context: Context) : FrameLayout(context) {
+        private var original: View? = null
+        private var overlay: View? = null
+        private val effectPadding = Math.round(8f * resources.displayMetrics.density)
+
+        init {
+            clipChildren = false
+            clipToPadding = false
+        }
+
+        fun bind(original: View, overlay: View) {
+            this.original = original
+            this.overlay = overlay
+        }
+
+        override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
+            val child = original
+            val glass = overlay
+            if (child == null || glass == null) {
+                super.onMeasure(widthMeasureSpec, heightMeasureSpec)
+                return
+            }
+
+            // 只让原 View 决定占位，避免 MATCH_PARENT 的 ComposeView 把同排内容挤没。
+            measureChild(child, widthMeasureSpec, heightMeasureSpec)
+            val desiredWidth = Math.max(child.measuredWidth, suggestedMinimumWidth)
+            val desiredHeight = Math.max(child.measuredHeight, suggestedMinimumHeight)
+            val width = resolveSize(desiredWidth, widthMeasureSpec)
+            val height = resolveSize(desiredHeight, heightMeasureSpec)
+            setMeasuredDimension(width, height)
+
+            child.measure(
+                MeasureSpec.makeMeasureSpec(width, MeasureSpec.EXACTLY),
+                MeasureSpec.makeMeasureSpec(height, MeasureSpec.EXACTLY)
+            )
+            glass.measure(
+                MeasureSpec.makeMeasureSpec(width + effectPadding * 2, MeasureSpec.EXACTLY),
+                MeasureSpec.makeMeasureSpec(height + effectPadding * 2, MeasureSpec.EXACTLY)
+            )
+        }
+
+        override fun onLayout(changed: Boolean, left: Int, top: Int, right: Int, bottom: Int) {
+            val child = original
+            val glass = overlay
+            if (child == null || glass == null) {
+                super.onLayout(changed, left, top, right, bottom)
+                return
+            }
+            val width = right - left
+            val height = bottom - top
+            child.layout(0, 0, width, height)
+            glass.layout(
+                -effectPadding,
+                -effectPadding,
+                width + effectPadding,
+                height + effectPadding
+            )
+        }
+    }
 
     fun wrapTree(root: View, backdrop: Backdrop) {
         if (root is ComposeView) return
@@ -68,26 +134,28 @@ object LiquidViews {
         cv.visibility = original.visibility
     }
 
+    private fun allowEffectOverflow(parent: ViewGroup) {
+        parent.clipChildren = false
+        parent.clipToPadding = false
+    }
+
     private fun wrapButton(button: GlassButton, backdrop: Backdrop) {
         val parent = button.parent as? ViewGroup ?: return
         val index = parent.indexOfChild(button)
         val params = button.layoutParams ?: return
         val context = button.context
 
-        val frame = FrameLayout(context)
-        frame.clipChildren = false
-        frame.clipToPadding = false
+        val frame = OverlayHost(context)
+        allowEffectOverflow(parent)
         parent.removeView(button)
         parent.addView(frame, index, params)
 
-        // 原按钮在包装内恢复自然尺寸：MATCH_PARENT 会把它和 ComposeView 撑满整行，
-        // 导致同排的输入框/文字被挤没（AI 页空白、搜索框点不了的根因）
         val matchW = params.width == ViewGroup.LayoutParams.MATCH_PARENT ||
             (params is android.widget.LinearLayout.LayoutParams && params.weight > 0f)
         val matchH = params.height == ViewGroup.LayoutParams.MATCH_PARENT
         val innerW = if (matchW) ViewGroup.LayoutParams.MATCH_PARENT else ViewGroup.LayoutParams.WRAP_CONTENT
         val innerH = if (matchH) ViewGroup.LayoutParams.MATCH_PARENT else ViewGroup.LayoutParams.WRAP_CONTENT
-        button.layoutParams = FrameLayout.LayoutParams(innerW, innerH, Gravity.CENTER)
+        button.layoutParams = FrameLayout.LayoutParams(innerW, innerH)
         frame.addView(button)
         button.alpha = 0f
 
@@ -99,13 +167,8 @@ object LiquidViews {
         cv.clipChildren = false
         cv.clipToPadding = false
         RealGlassNav.registerOverlay(cv)
-        frame.addView(
-            cv,
-            FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.MATCH_PARENT
-            )
-        )
+        frame.addView(cv)
+        frame.bind(button, cv)
         cv.setContent {
             LaunchedEffect(button) {
                 while (true) {
@@ -116,9 +179,12 @@ object LiquidViews {
                     delay(300)
                 }
             }
-            // ComposeView 始终铺满原按钮的占位容器，避免两个 wrap_content
-            // 各自测量出不同尺寸后再居中，造成玻璃和文字整体偏移。
-            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+            // OverlayHost 给 ComposeView 精确尺寸；8dp 内边距对应它的负边界，
+            // 所以正常按钮仍占原来的位置，按压特效则有额外空间可以完整显示。
+            Box(
+                Modifier.fillMaxSize().padding(8.dp),
+                contentAlignment = Alignment.Center
+            ) {
                 LiquidButton(
                     onClick = { if (button.isEnabled) button.performClick() },
                     backdrop = backdrop,
@@ -146,9 +212,8 @@ object LiquidViews {
         val params = switch.layoutParams ?: return
         val context = switch.context
 
-        val frame = FrameLayout(context)
-        frame.clipChildren = false
-        frame.clipToPadding = false
+        val frame = OverlayHost(context)
+        allowEffectOverflow(parent)
         parent.removeView(switch)
         parent.addView(frame, index, params)
 
@@ -167,12 +232,8 @@ object LiquidViews {
         cv.clipChildren = false
         cv.clipToPadding = false
         RealGlassNav.registerOverlay(cv)
-        frame.addView(
-            cv,
-            FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
-            )
-        )
+        frame.addView(cv)
+        frame.bind(switch, cv)
         cv.setContent {
             // 原开关被隐藏后，文字标签由 Compose 绘制；状态轮询同步（外部代码可能直接改 isChecked）
             LaunchedEffect(switch) {
@@ -183,7 +244,7 @@ object LiquidViews {
                 }
             }
             Row(
-                Modifier.fillMaxWidth(),
+                Modifier.fillMaxSize().padding(8.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 if (label.isNotEmpty()) {
