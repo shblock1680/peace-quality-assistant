@@ -46,6 +46,8 @@ public final class MiuixNav {
         bar.addView(row, new FrameLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
 
+        addItem(activity, row, R.id.miuixTabHome, "主页", R.drawable.ic_tab_home,
+            GlassNav.TAB_HOME, selected == GlassNav.TAB_HOME);
         addItem(activity, row, R.id.miuixTabAi, "AI", R.drawable.ic_tab_ai,
             GlassNav.TAB_AI, selected == GlassNav.TAB_AI);
         addItem(activity, row, R.id.miuixTabBrowser, "浏览器", R.drawable.ic_tab_browser,

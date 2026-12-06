@@ -897,3 +897,14 @@ versionCode: 172
 
 versionCode: 173
 正式版与演示版均通过 assembleDebug / assembleDemo、APK v2 签名和 ZIP 完整性检查。正式版 SHA-256：96d08acdad19ff9a593e9fc2b0eef94e09214b0256bd031080366aa7e3341299；演示版 SHA-256：f81f18342c938814f816801c81a856717af42a0533317409ddb11e6a0bb5e507。已在真机完成 USB 安装，检查小米深浅色的主页、AI、浏览器、代理、设置及液态玻璃深色回归；模板 APK 在本机会因缺少 RuntimeShader 构造方法崩溃，无法做同屏截图对照。测试后已恢复检查前的小米、深色、蓝色偏好。
+
+
+
+## v17.3 — 小米底栏加入主页并修正风格切换停留
+
+- 小米固定底栏新增“主页”，顺序调整为主页、AI、浏览器、代理、设置
+- 设置页切换液态玻璃或小米风格后停留在设置页，不再跳回主页
+- 保留 17.2 对小米模式 AI 输入区遮挡的修复
+
+versionCode: 174
+正式版与演示版均通过 assembleDebug / assembleDemo、APK v2 签名和 ZIP 完整性检查。正式版 SHA-256：b344b74957d4a0d7230e5698a3fd1feeb5948f4b98877128226941b2f1c328ee；演示版 SHA-256：ab234e43770940b0dc8d8d1be33f83e17c9fe28fe20f0f67f40e2d68837024dc。已在真机完成 USB 安装，验证小米底栏五项入口与主页选中态、设置页双向切换风格后均停留在 SettingsActivity、AI 输入区仍在底栏上方、演示版正常启动；模板 APK 仍因缺少 RuntimeShader 构造方法崩溃，无法做同屏截图对照。测试后保持小米、深色、蓝色偏好。

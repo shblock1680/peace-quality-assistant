@@ -378,8 +378,6 @@ public class SettingsActivity extends AppCompatActivity {
         String label = "glass".equals(style) ? "液态玻璃" : "小米风格";
         toast("已切换为" + label);
         recreate();
-        startActivity(new Intent(this, MainActivity.class)
-            .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP));
     }
 
 
