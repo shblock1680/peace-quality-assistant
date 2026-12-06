@@ -95,6 +95,16 @@ public final class MiuixNav {
     }
 
     private static void reserveSpace(Activity activity, FrameLayout content) {
+        // AI 页的消息列表会占满剩余高度；若只给列表加padding，输入区仍会被底栏覆盖。
+        // 必须缩进整个聊天根布局，让输入区与固定导航栏上下排列。
+        View chatBottom = content.findViewById(R.id.chatBottomBar);
+        View chatRoot = content.findViewById(R.id.chatRoot);
+        if (chatBottom != null && chatRoot != null) {
+            chatRoot.setPadding(chatRoot.getPaddingLeft(), chatRoot.getPaddingTop(),
+                chatRoot.getPaddingRight(), chatRoot.getPaddingBottom()
+                    + StyleKit.dp(activity, HEIGHT_DP));
+            return;
+        }
         View scroll = findScroll(content);
         int extra = StyleKit.dp(activity, HEIGHT_DP + 8);
         if (scroll != null) {
