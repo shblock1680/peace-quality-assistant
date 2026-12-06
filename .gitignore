@@ -4,3 +4,6 @@ local.properties
 *.iml
 .idea/
 _tool/
+
+# 大体积安装包走 GitHub Release，不进 Git 历史
+releases/Peace画质助手-v17*.apk
